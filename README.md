@@ -1,4 +1,4 @@
-[![Profiler - GameSpice addon](docs/banner.png)](https://moddingcommunity.com/a/122-gs-profiler)
+[![Profiler - GameSpice addon](https://raw.githubusercontent.com/gamespice-platform/profiler/main/docs/banner.png)](https://moddingcommunity.com/a/122-gs-profiler)
 
 Finds the cause of frame spikes. When a frame runs over budget it logs which system took the time and what that system was doing, names causes that repeat on a beat, draws an overlay of the top costs, and writes JSON and text reports. It can run headless for a nightly performance budget.
 

@@ -16,7 +16,8 @@ Perf report v1.1 (`schema_version` 1, `schema_minor` 1; additive, every 1.0 repo
 | `network.by_class[]` | bytes, messages, bytes/s and the largest message per class and direction |
 | `signals.fanout[]` | per signal: emits, receivers (max, average), deliveries (emits x receivers) and deliveries per second, from `GSProfilerSignals`; cut to `profiler_perf_signal_top` |
 | `baseline` | what moved against the report named by `profiler_perf_baseline`: rows beyond `profiler_perf_baseline_noise_pct`, each `worse` or `better`, with the reference's commit and time and the counts |
-| `physics`, `tick`, `script`, `counters`, `loading[]`, `overhead_ms_per_frame`, `notes` | see the schema |
+| `script` | split plus, when the recording ran with `profiler_script_top` > 0 under `-d` (runner flag `--profile-script-top N`, gs-game `perf.sh --functions`), `top_functions` (GDScript functions by self ms per frame) and `functions_note` |
+| `physics`, `tick`, `counters`, `loading[]`, `overhead_ms_per_frame`, `notes` | see the schema |
 
 Lists are cut to `profiler_perf_top` rows (default 25; `0` keeps every row). Nothing is capped otherwise.
 

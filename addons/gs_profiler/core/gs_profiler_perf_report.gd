@@ -70,6 +70,10 @@ static func build(r: Dictionary, opts: Dictionary) -> Dictionary:
 	var script_ms: float = float(fs.get("script", {}).get("avg", 0.0))
 	if total_ms > 0.0:
 		out["script"] = {"script_ms_per_frame": script_ms, "script_pct": script_ms / total_ms * 100.0}
+		var sf: Dictionary = r.get("script_functions", {})
+		if bool(sf.get("ok", false)):
+			out.script["top_functions"] = top_functions(sf.get("functions", []))
+			out.script["functions_note"] = "engine script profiler (run with -d): self ms per frame, inflated for small functions; read shares"
 	var counts: Dictionary = r.get("engine", {}).get("counts", {})
 	if not counts.is_empty():
 		out["counters"] = counts
@@ -78,6 +82,16 @@ static func build(r: Dictionary, opts: Dictionary) -> Dictionary:
 	if opts.has("baseline"):
 		out["baseline"] = opts.baseline
 	out["overhead_ms_per_frame"] = float(r.get("overhead", {}).get("on_frame_avg_ms", 0.0))
+	return out
+
+
+## The profile report's script_functions rows as the perf report's script.top_functions: name, path (res://file.gd:line), self/total ms per frame, calls, us per call.
+static func top_functions(rows: Array) -> Array:
+	var out: Array = []
+	for f: Dictionary in rows:
+		out.append({"name": String(f.get("function", "")), "path": "%s:%d" % [f.get("script", ""), int(f.get("line", 0))],
+			"self_ms_per_frame": float(f.get("self_ms", 0.0)), "total_ms_per_frame": float(f.get("total_ms", 0.0)),
+			"calls_per_frame": float(f.get("calls_per_frame", 0.0)), "us_per_call": float(f.get("us_per_call", 0.0))})
 	return out
 
 

@@ -245,6 +245,7 @@
         "script_ms_per_frame": { "type": "number" },
         "native_ms_per_frame": { "type": "number", "description": "physics + render + wait + unattributed engine time per frame." },
         "script_pct": { "type": "number" },
+        "functions_note": { "type": "string", "description": "Says the rows come from the engine script profiler (a -d run) and are inflated." },
         "top_functions": {
           "type": "array",
           "items": { "type": "object", "required": ["name", "self_ms_per_frame"], "properties": { "name": { "type": "string" }, "path": { "type": "string" }, "self_ms_per_frame": { "type": "number" }, "total_ms_per_frame": { "type": "number" }, "calls_per_frame": { "type": "number" }, "us_per_call": { "type": "number" } } }

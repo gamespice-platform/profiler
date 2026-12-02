@@ -19,6 +19,8 @@ var _game := ""
 var _map := ""
 var _bots := -1
 var _role := ""
+## --profile-script-top N: the N costliest GDScript functions in the perf report (script.top_functions); needs godot -d.
+var _script_top := 0
 
 
 func _ready() -> void:
@@ -34,6 +36,7 @@ func _ready() -> void:
 			"--profile-map": _map = args[i + 1]
 			"--profile-bots": _bots = args[i + 1].to_int()
 			"--profile-role": _role = args[i + 1]
+			"--profile-script-top": _script_top = args[i + 1].to_int()
 	_quit = not ("--profile-stay" in args)
 	if _scene == "" or not ResourceLoader.exists(_scene):
 		printerr("gs_profiler_run: --profile-scene res://... is required and must exist (got '%s')" % _scene)
@@ -48,6 +51,7 @@ func _run() -> void:
 	_prof.config.budget_ms = _budget
 	_prof.config.record_dir = _out
 	_prof.config.keep_recordings = 200
+	_prof.config.script_top = _script_top
 	if _game != "":
 		_prof.config.perf_game_id = _game
 	if _role != "":

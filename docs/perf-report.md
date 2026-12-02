@@ -6,6 +6,7 @@ Perf report v1.1 (`schema_version` 1, `schema_minor` 1; additive, every 1.0 repo
 |---|---|
 | `schema`, `schema_version`, `schema_minor` | `gamespice.perf-report`, `1`, `1` (absent in 1.0 reports) |
 | `game_id`, `build`, `platform`, `role`, `scene`, `map`, `bots`, `players`, `resolution`, `gpu`, `cpu`, `os`, `renderer`, `tick_rate`, `duration_s`, `tags` | what ran, where: `platform` is `web` or `native`, `role` `client`, `server` or `standalone` |
+| `box_load` | optional, stamped by the runner (gs-game `gs_game_perf.sh` and `perf_budget.sh`, not the engine): the box `{box, before, after, binary, noisy}` where `before` and `after` are `{load1, cores, godot_procs, heavy_procs, gpu_util}` or `"unknown"`, `binary` is `release`, `editor`, `editor-debug` or `web`, `noisy` is load1 > cores/2. Compare two runs only when it is alike; `perf_upload.py` sends it with the report |
 | `frame` | count, ms stat (min, avg, p50, p95, p99, max), fps, budget, the physics/script/render/wait split |
 | `budget[]` | one row per call-tree node: `id`, `path`, `parent`, `addon`, ms per frame (total and self), share of frame and budget, p95, max, calls |
 | `addons[]` | self time summed per owner, with the costliest ids |

@@ -67,6 +67,15 @@ class UploadTest(unittest.TestCase):
         self.assertEqual(seen["body"]["report"]["game_id"], "g")
         self.assertNotIn(SECRET, seen["path"] + msg)
 
+    def test_box_load_section_travels_with_the_report(self):
+        load = {"box": "staging", "before": {"load1": 0.4, "cores": 12}, "after": "unknown", "binary": "release", "noisy": False}
+        with open(self.rep, "w") as f:
+            json.dump(dict(PERF, box_load=load), f)
+        os.environ[pu.TOKEN_ENV] = SECRET
+        ok, _, msg = pu.upload(self.base, self.rep)
+        self.assertTrue(ok, msg)
+        self.assertEqual(seen["body"]["report"]["box_load"], load)
+
     def test_token_file(self):
         tf = os.path.join(self.d.name, "tok")
         with open(tf, "w") as f:

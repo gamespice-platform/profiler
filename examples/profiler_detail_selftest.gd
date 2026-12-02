@@ -4,8 +4,8 @@ extends Node
 ## the script function table, the node census, the noise-floor diff, and a live recording with them all on
 ## next to one with them off (the default report gains only growth).
 
-const SECTIONS := 6
-const CHECKS := 33
+const SECTIONS := 7
+const CHECKS := 36
 const DIR := "user://profiler_detail_selftest"
 const SCRIPT_TABLE := """ACCUMULATED: total: 0.191661
 0:res://bots/brain.gd::21::think
@@ -28,6 +28,7 @@ func _ready() -> void:
 	_groups_and_growth()
 	_scripts()
 	_compare()
+	_native_calls()
 	await _live()
 	var _c := GSPaths.remove_tree(DIR)
 	print("profiler_detail_selftest: %d of %d sections, %d checks (want %d), %d failed" % [_sections, SECTIONS, _checks, CHECKS, _failed])
@@ -157,6 +158,19 @@ func _compare() -> void:
 	_check(names.has("system bots") and not names.has("system hud") and not names.has("frame p50") and not names.has("group bots count"),
 		"the diff keeps changes over the 5% noise floor and drops the rest")
 	_check(GSProfilerCompare.changed(rows, 50.0).is_empty(), "a wider floor drops them all")
+	_sections += 1
+
+
+func _native_calls() -> void:
+	var rows := GSProfilerNativeCalls.rows({"GSSimA.few": 3, "GSSimB.many": 40, "GSSimA.many": 40}, 4)
+	_check(rows.size() == 3 and rows[0].name == "GSSimA.many" and rows[1].name == "GSSimB.many" and is_equal_approx(rows[0].per_frame, 10.0)
+		and int(rows[2].calls) == 3, "native calls sort most called first (ties by name), per frame over the frames counted")
+	_check(GSProfilerNativeCalls.text(rows).split("\n")[0].ends_with("/frame  GSSimA.many"), "one text line per method")
+	var on := GSProfilerNativeCalls.begin()
+	GSProfilerNativeCalls.frame()
+	var got := GSProfilerNativeCalls.end(1)
+	_check(on == GSProfilerNativeCalls.available() and not GSProfilerNativeCalls.running() and got.size() <= 1,
+		"without the gs_sim library the counter does nothing; with it, end stops it and keeps the top rows")
 	_sections += 1
 
 

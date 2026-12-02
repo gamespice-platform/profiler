@@ -3,11 +3,11 @@ extends RefCounted
 
 ## Calls per frame per native GameSpice Sim method ("Class.method"), to see where many tiny script-to-Rust calls cost more than the work they do.
 ## The counter lives in the gs_sim library (GSSimCalls); this asks it by name, so it does nothing without the library (web, no build).
-## Off by default and free while off: the library tests one relaxed atomic per call. [method begin] starts counting, [method frame] marks one frame, [method end] reports.
+## Off by default and free while off: the library tests one relaxed atomic per call. [method begin] starts counting, [method end] reports per process frame between them.
 
 const NATIVE_CLASS := &"GSSimCalls"
 
-static var _frames: int = 0
+static var _frame0: int = 0
 static var _running: bool = false
 
 
@@ -27,15 +27,9 @@ static func begin() -> bool:
 		return false
 	ClassDB.class_call_static(NATIVE_CLASS, &"take")
 	ClassDB.class_call_static(NATIVE_CLASS, &"set_enabled", true)
-	_frames = 0
+	_frame0 = Engine.get_process_frames()
 	_running = true
 	return true
-
-
-## Marks one frame counted; call once per frame while running.
-static func frame() -> void:
-	if _running:
-		_frames += 1
 
 
 ## Stops counting and returns the [param top] most called methods (0 = all), most first: [{name, calls, per_frame}].
@@ -46,7 +40,7 @@ static func end(top: int = 0) -> Array[Dictionary]:
 	_running = false
 	ClassDB.class_call_static(NATIVE_CLASS, &"set_enabled", false)
 	var counts: Dictionary = ClassDB.class_call_static(NATIVE_CLASS, &"take")
-	out = rows(counts, _frames)
+	out = rows(counts, Engine.get_process_frames() - _frame0)
 	if top > 0 and out.size() > top:
 		out.resize(top)
 	return out

@@ -167,7 +167,6 @@ func _native_calls() -> void:
 		and int(rows[2].calls) == 3, "native calls sort most called first (ties by name), per frame over the frames counted")
 	_check(GSProfilerNativeCalls.text(rows).split("\n")[0].ends_with("/frame  GSSimA.many"), "one text line per method")
 	var on := GSProfilerNativeCalls.begin()
-	GSProfilerNativeCalls.frame()
 	var got := GSProfilerNativeCalls.end(1)
 	_check(on == GSProfilerNativeCalls.available() and not GSProfilerNativeCalls.running() and got.size() <= 1,
 		"without the gs_sim library the counter does nothing; with it, end stops it and keeps the top rows")

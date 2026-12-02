@@ -50,7 +50,7 @@ func sample() -> void:
 	_frames += 1
 	var gone := false
 	for i in viewports.size():
-		var v: Dictionary = viewports[i]
+		var v := viewports[i]
 		var rid: RID = v.rid
 		var node: int = v.node
 		if node != 0 and not is_instance_id_valid(node):
@@ -78,12 +78,10 @@ func sample() -> void:
 
 ## Drops the viewports whose SubViewport was freed since [method begin] (their totals stay in the report).
 func forget_freed() -> void:
-	var kept: Array[Dictionary] = []
-	for v: Dictionary in viewports:
-		var node: int = v.node
-		if node == 0 or is_instance_id_valid(node):
-			kept.append(v)
-	viewports = kept
+	for i in range(viewports.size() - 1, -1, -1):
+		var node: int = viewports[i].node
+		if node != 0 and not is_instance_id_valid(node):
+			viewports.remove_at(i)
 
 
 ## Adds one pass of [param ms] to the tallies (public so a suite can feed it known numbers).

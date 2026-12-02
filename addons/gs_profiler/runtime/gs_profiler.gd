@@ -24,6 +24,9 @@ const _WINDOW_PATH := "res://addons/gs_profiler/ui/gs_profiler_window.gd"
 ## A frame over budget, attributed: {t, ms, cause, what, hints, period, physics, script, render, wait, systems}.
 signal spike(info: Dictionary)
 signal recording_started(seconds: float)
+## Every frame measured while recording: GSHitchLog's {t, ms, physics, script, render, wait, systems, ...} (systems are this
+## frame's spans), so a tool can split frames by what ran in them (gs-game's perf bench: frames by physics ticks).
+signal frame_recorded(rec: Dictionary)
 ## A perf upload finished (ok, HTTP status or 0, message without the token).
 signal perf_uploaded(ok: bool, status: int, message: String)
 ## [param result] is [method stop_recording]'s: its value is the JSON path.
@@ -720,6 +723,7 @@ func _on_frame(rec: Dictionary) -> void:
 		_avg_systems[s] = lerpf(_avg_systems.get(s, 0.0), float(systems[s].ms), k)
 	if _recording:
 		_rec_frames.append(ms)
+		frame_recorded.emit(rec)
 		for p: String in _rec_phases:
 			_rec_phases[p] += float(rec.get(p, 0.0))
 		for s: Variant in systems:

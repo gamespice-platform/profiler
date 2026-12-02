@@ -5,7 +5,7 @@ extends Node
 ## open-ended capture, and that file against the required keys (and the schema when tools/perf_report_check.py runs).
 
 const SECTIONS := 11
-const CHECKS := 73
+const CHECKS := 75
 const DIR := "user://profiler_perf_selftest"
 
 var _sections := 0
@@ -210,6 +210,17 @@ func _gpu() -> void:
 	_check(out.gpu.source == "measured" and is_equal_approx(out.top_draw[0].est_gpu_ms, 8.0), "render.gpu carries the numbers and materials get est_gpu_ms")
 	var out2 := GSProfilerPerfReport._render({}, {"gpu_time": none, "render_top": [{"kind": "material", "name": "a", "est_draws": 1}]})
 	_check(out2.gpu.source == "unavailable" and not out2.top_draw[0].has("est_gpu_ms"), "unavailable GPU time keeps the labelled estimate only")
+	var holder := Node.new()
+	add_child(holder)
+	var sub := SubViewport.new()
+	holder.add_child(sub)
+	var g2 := GSProfilerGpuTime.new()
+	g2.begin(holder, RID())
+	_check(g2.viewports.size() == 2, "begin finds a SubViewport below the root")
+	sub.free()
+	g2.sample()
+	_check(g2.viewports.size() == 1 and g2.viewports[0].name == "root", "a SubViewport freed while recording is dropped, not read through its freed RID")
+	holder.free()
 	_sections += 1
 
 

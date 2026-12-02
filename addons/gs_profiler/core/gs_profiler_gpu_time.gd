@@ -9,7 +9,9 @@ const SOURCE_MEASURED := "measured"
 const SOURCE_UNAVAILABLE := "unavailable"
 const WHY_NONE := "no RenderingDevice: Compatibility renderer, a web export or a headless run"
 
-## [{name, rid}] viewports read each frame; filled by [method begin].
+## [{name, rid, node}] viewports read each frame; filled by [method begin]. node is the SubViewport's instance id (0 for
+## the root): a SubViewport freed while recording (a killcam or scope view) frees its RID too, and reading a freed RID
+## logged two "Parameter viewport is null" errors every frame for the rest of the run.
 var viewports: Array[Dictionary] = []
 var _rd: RenderingDevice = null
 var _vp_cpu: Dictionary = {}
@@ -35,8 +37,8 @@ func begin(root: Node, main: RID) -> void:
 			var n: Node = stack.pop_back()
 			stack.append_array(n.get_children())
 			if n is SubViewport:
-				viewports.append({"name": String(n.get_path()), "rid": (n as SubViewport).get_viewport_rid()})
-	viewports.push_front({"name": "root", "rid": main})
+				viewports.append({"name": String(n.get_path()), "rid": (n as SubViewport).get_viewport_rid(), "node": n.get_instance_id()})
+	viewports.push_front({"name": "root", "rid": main, "node": 0})
 	for v: Dictionary in viewports:
 		if (v.rid as RID).is_valid():
 			RenderingServer.viewport_set_measure_render_time(v.rid, true)
@@ -46,13 +48,21 @@ func begin(root: Node, main: RID) -> void:
 ## Reads this frame's numbers. Call once per frame after the frame's render.
 func sample() -> void:
 	_frames += 1
-	for v: Dictionary in viewports:
+	var gone := false
+	for i in viewports.size():
+		var v: Dictionary = viewports[i]
 		var rid: RID = v.rid
+		var node: int = v.node
+		if node != 0 and not is_instance_id_valid(node):
+			gone = true
+			continue
 		if not rid.is_valid():
 			continue
 		var n: String = v.name
 		_vp_cpu[n] = float(_vp_cpu.get(n, 0.0)) + RenderingServer.viewport_get_measured_render_time_cpu(rid)
 		_vp_gpu[n] = float(_vp_gpu.get(n, 0.0)) + RenderingServer.viewport_get_measured_render_time_gpu(rid)
+	if gone:
+		forget_freed()
 	if _rd == null:
 		return
 	var count := _rd.get_captured_timestamps_count()
@@ -64,6 +74,16 @@ func sample() -> void:
 		var t := _rd.get_captured_timestamp_gpu_time(i)
 		add_pass(_rd.get_captured_timestamp_name(i), float(t - prev) / 1.0e6)
 		prev = t
+
+
+## Drops the viewports whose SubViewport was freed since [method begin] (their totals stay in the report).
+func forget_freed() -> void:
+	var kept: Array[Dictionary] = []
+	for v: Dictionary in viewports:
+		var node: int = v.node
+		if node == 0 or is_instance_id_valid(node):
+			kept.append(v)
+	viewports = kept
 
 
 ## Adds one pass of [param ms] to the tallies (public so a suite can feed it known numbers).

@@ -59,14 +59,14 @@ Every report starts with a `context` (OS, CPU, GPU, Godot build, window, tick ra
 | [docs/design.md](docs/design.md) | The pieces, configuration and cvars, instrumenting a system. |
 | [docs/report-format.md](docs/report-format.md) | Report JSON keys, call tree, folded stacks, compare. |
 | [docs/perf-report.md](docs/perf-report.md) | The stable `perf-<stamp>.json` (schema v1.1): budget ids and addons, hitches, render with a labelled cost estimate, memory, network per class, signal fan-out, a baseline diff, loads; how a new game plugs in. |
-| [docs/deep-mode.md](docs/deep-mode.md) | Native samples with perf. |
+| [docs/deep-mode.md](docs/deep-mode.md) | Native samples with perf, the flame graph and ms/tick tables (`tools/perf_native.py`). |
 | [docs/runner.md](docs/runner.md) | The headless runner and its `PERF` line. |
 | [docs/menu.md](docs/menu.md) | The settings menu's Performance section. |
 | [docs/server.md](docs/server.md) | Server commands, cvars and query keys. |
 
 ## Testing
 
-Run the scenes in `examples/` (`profiler_selftest`, `profiler_detail_selftest`, `profiler_context_selftest`, `profiler_perf_selftest`) headless with Godot, and `python3 tools/profile_compare_test.py` and `python3 tools/perf_report_check_test.py` and `python3 tools/perf_upload_test.py` for the compare, perf-report and Nightly upload tools. The headless budget runner is `addons/gs_profiler/tools/gs_profiler_run.tscn`; see [docs/runner.md](docs/runner.md).
+Run the scenes in `examples/` (`profiler_selftest`, `profiler_detail_selftest`, `profiler_context_selftest`, `profiler_perf_selftest`) headless with Godot, and `python3 tools/profile_compare_test.py` and `python3 tools/perf_report_check_test.py` and `python3 tools/perf_upload_test.py` and `python3 tools/perf_native_test.py` for the compare, perf-report and Nightly upload tools. The headless budget runner is `addons/gs_profiler/tools/gs_profiler_run.tscn`; see [docs/runner.md](docs/runner.md).
 
 ## Used by
 

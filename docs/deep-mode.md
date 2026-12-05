@@ -27,6 +27,30 @@ perf report -i perf-<time>.data --no-children
 perf script -i perf-<time>.data | inferno-collapse-perf | inferno-flamegraph > engine.svg
 ```
 
+inferno is not on the boxes. `tools/perf_native.py` needs only Python and perf. It folds and categorises the samples, renders the flame graph, and gives the tables:
+
+```
+python3 tools/perf_native.py perf-<time>.data --out DIR [--hz 66] [--thread main|all|NAME] [--top 30]
+```
+
+| Output | What |
+| --- | --- |
+| `stacks.folded` | the folded stacks |
+| `flame.svg` | the flame graph, coloured by category |
+| `summary.md` and `summary.json` | ms per tick in each category (gdscript, engine, jolt, rust, kernel, libc), GDScript functions by inclusive time, top self and inclusive frames with their library, and threads |
+
+Helper frames such as Variant, StringName and malloc are charged to the category of the frame that called them. A text input of `perf script -F comm,pid,tid,time,ip,sym,dso` works too, for a box without the binaries.
+
+## Launch mode: a headless run from the start
+
+`profiler_deep` records a game that is already running. To profile a headless bench or server from launch, use `tools/perf_native_capture.sh --out DIR [--freq 499] [--delay 20] [--seconds 60] [--callgraph fp|dwarf|lbr] -- COMMAND...`. It starts COMMAND, waits out the delay, then records the process and all its threads for the window. It writes `perf.data`, `run.log` and `capture.json` (rate, window, lost samples). It refuses when `kernel.perf_event_paranoid` is above 2 and never changes that setting. For named engine frames, run a release export with a symbols build (below):
+
+```
+<symbols template> --main-pack <export>/game.pck --headless -- <args>
+```
+
+To measure the sampling overhead, compare the same run with and without perf: gs-game's `gs_game_frozen_bench.sh` gives the run without perf.
+
 ## Symbols
 
 The official engine binary is stripped, so its frames show as addresses. For named engine frames build the engine with symbols on the build VM, not a developer machine:

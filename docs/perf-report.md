@@ -53,6 +53,10 @@ Set `profiler_perf_upload_url` (cvar, `GS_PROFILER_PERF_UPLOAD_URL`, `--profiler
 
 `python3 tools/perf_upload.py perf-<stamp>.json --url <nightly> [--folded rec.folded] [--token-file path]` does the same from a shell or CI (token from the environment or the file, never an argument); `tools/perf_upload_test.py` checks it against a local server.
 
+## Frozen-bench baselines
+
+`tools/frozen_bench_to_perf.py run.out > perf.json` turns the `FROZEN_BENCH` result of GameSpice Game's `gs_game_frozen_bench.sh` into a v1.1 report (frame = the server tick: avg, p50, p99, max; `tags.source` = `frozen-bench`, plus preset, box, runs, cpu ms per tick, RSS). It validates the result with `perf_report_check.py`; ingest it the normal way (`perf_upload.py` or `nightly perf ingest perf.json --game ... --role ...`). Tested by `tools/frozen_bench_to_perf_test.py`.
+
 ## Open-ended capture
 
 `profiler_capture_seconds` 0 records until the capture key is pressed again or `profiler_stop` runs (`start_recording(0.0, true)` from code); there is no length limit. The report's `seconds` is the real length. Native deep sampling needs a length and stays off for an open-ended recording. A negative value fails validation.

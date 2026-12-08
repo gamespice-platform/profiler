@@ -93,13 +93,7 @@ All fourteen games vendor it:
 
 The whole collection is at [zeesgames.com](https://zeesgames.com).
 
-## Status and licence
-
-Part of the [**GameSpice**](https://gamespice.net) platform: a family of Godot addons, MIT licensed and built with Claude Code. The headless scenes are `profiler_selftest` and its siblings under Testing. Games in [Zee's Games](https://zeesgames.com) are built on GameSpice addons and run on live servers, and this profiler is how their frame spikes are found. Report bugs on the [issue tracker](https://github.com/gamespice-platform/profiler/issues).
-
-MIT licence, see [LICENSE](LICENSE). The only closed part of the [**GameSpice**](https://gamespice.net) platform is the web back end; you can use your own instead of GameSpice's.
-
-## Status: work in progress
+## Status
 
 GameSpice is large and still a big work in progress, in active development. A lot of it works, but it is not ready for general use yet. APIs, addon versions and layouts can change, so expect rough edges and breaking changes. No dates are promised.
 
@@ -109,3 +103,9 @@ It is also a very large codebase: 94 public repositories in this organisation, m
 - In use: games in Zee's Games run it on live servers.
 - Not ready: the API is still moving; the latest tag is `v0.1.8` and any tag can still bring breaking changes.
 - Problems and plans: [issue tracker](https://github.com/gamespice-platform/profiler/issues).
+
+Part of the [**GameSpice**](https://gamespice.net) platform: a family of Godot addons, MIT licensed and built with Claude Code. The headless scenes are `profiler_selftest` and its siblings under Testing. Games in [Zee's Games](https://zeesgames.com) are built on GameSpice addons and run on live servers, and this profiler is how their frame spikes are found. Report bugs on the [issue tracker](https://github.com/gamespice-platform/profiler/issues).
+
+## Licence
+
+MIT licence, see [LICENSE](LICENSE). The only closed part of the [**GameSpice**](https://gamespice.net) platform is the web back end; you can use your own instead of GameSpice's.

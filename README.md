@@ -4,6 +4,26 @@ Finds the cause of frame spikes. When a frame runs over budget it logs which sys
 
 Depends on GameSpice Core only (`GSFrameCost`, `GSHitchLog`, `GSSpaceQuery`, API level 30 or later). GameSpice Console, GameSpice Menu, GameSpice Server and GameSpice Server Query are used when present.
 
+## What it does
+
+| Feature | State |
+| --- | --- |
+| Logs which system took the time when a frame runs over budget (`GSFrameCost`) | Works |
+| Names causes that repeat on a beat | Works |
+| Overlay of the top costs (`profiler_overlay 1`) | Works |
+| JSON, text and folded reports (`record 30`) | Works |
+| Per-frame timeline, render detail, unit groups, node census, GDScript top | Works, each off by default |
+| Report diff against a reference (`profiler_compare`) | Works |
+| Admin commands on a dedicated server (`GSProfilerServer`) | Works |
+| Headless run for a nightly performance budget | Works |
+
+## Install / Getting started
+
+```bash
+git clone https://github.com/gamespice-platform/profiler
+cp -r profiler/addons/gs_profiler your-project/addons/   # then enable the plugin; copy gs_core too
+```
+
 ## Use
 
 ```gdscript

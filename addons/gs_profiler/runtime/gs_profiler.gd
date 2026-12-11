@@ -260,7 +260,7 @@ func stop_recording() -> GSResult:
 	return res
 
 
-## Adds a key to the next perf reports' options: map, bots, players, tags (docs/perf-report.md "How a new game plugs in").
+## Adds a key to the next perf reports' options: map, bots, players, bots_hosted, remotes_drawn, tags (docs/perf-report.md "How a new game plugs in").
 func set_perf_option(key: String, value: Variant) -> void:
 	_perf_opts[key] = value
 

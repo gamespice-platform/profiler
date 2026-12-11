@@ -5,7 +5,7 @@ extends Node
 ## open-ended capture, and that file against the required keys (and the schema when tools/perf_report_check.py runs).
 
 const SECTIONS := 11
-const CHECKS := 75
+const CHECKS := 76
 const DIR := "user://profiler_perf_selftest"
 
 var _sections := 0
@@ -110,6 +110,9 @@ func _live() -> void:
 	add_child(prof)
 	prof.set_perf_option("map", "box")
 	prof.set_perf_option("bots", 4)
+	prof.set_perf_option("players", 5)
+	prof.set_perf_option("bots_hosted", 4)
+	prof.set_perf_option("remotes_drawn", 4)
 	var _s := prof.start_recording(0.3)
 	GSProfilerNetCost.add(&"snap", GSProfilerNetCost.OUT, 64)
 	GSProfilerSignals.note(&"sig", 2)
@@ -119,6 +122,7 @@ func _live() -> void:
 	var p: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(prof.last_perf_path()))
 	_check(GSProfilerPerfReport.problems(p).is_empty(), "the perf report has every required key")
 	_check(p.game_id == "selftest-game" and p.role == "client" and p.platform == "native" and p.map == "box" and int(p.bots) == 4, "game id, role, platform and options are written")
+	_check(int(p.bots_hosted) == 4 and int(p.remotes_drawn) == 4 and absf(float(p.client_ms_per_remote) * 4.0 - float(p.frame.ms.avg)) < 0.001, "bots_hosted, remotes_drawn and client_ms_per_remote are written")
 	_check(int(p.frame.count) > 0 and p.frame.ms.has("p99") and p.frame.ms.has("max"), "frame percentiles are written")
 	_check(p.has("network") and p.network.by_class[0].class == "snap" and p.network.by_class[0].bytes == 64, "network cost per class is written")
 	_check(p.has("render") and p.render.has("top_draw") and p.render.top_draw.size() > 0, "the draw scan lists meshes and materials")

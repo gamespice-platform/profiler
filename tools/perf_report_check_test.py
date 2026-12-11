@@ -31,6 +31,13 @@ class CheckTest(unittest.TestCase):
         self.assertIn("direction", got)
         self.assertIn("missing emits", got)
 
+    def test_report_context(self):
+        r = copy.deepcopy(OK)
+        r.update({"map": "omaha-v2", "players": 64, "bots_hosted": 0, "remotes_drawn": 56, "client_ms_per_remote": 0.4, "resolution": "2560x1440"})
+        self.assertEqual(pc.validate(r), [])
+        r["remotes_drawn"] = -1
+        self.assertIn("remotes_drawn", "\n".join(pc.validate(r)))
+
     def test_missing_and_bad(self):
         r = copy.deepcopy(OK)
         del r["game_id"]

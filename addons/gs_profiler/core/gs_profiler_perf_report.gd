@@ -13,7 +13,7 @@ const TRIS_PER_DRAW := 1000
 
 
 ## The perf report for [param r] (a GSProfilerReport). [param opts]: game_id, role, platform, top (0 = all rows),
-## map, bots, players, tags, network (rows), signals (rows), render_top (rows), render_estimate (bool), loading (rows), wasm_heap_mb, baseline (dict).
+## map, bots, players, bots_hosted, remotes_drawn, tags, network (rows), signals (rows), render_top (rows), render_estimate (bool), loading (rows), wasm_heap_mb, baseline (dict).
 static func build(r: Dictionary, opts: Dictionary) -> Dictionary:
 	var ctx: Dictionary = r.get("context", {})
 	var mach: Dictionary = ctx.get("machine", {})
@@ -33,9 +33,13 @@ static func build(r: Dictionary, opts: Dictionary) -> Dictionary:
 		"scene": String(r.get("scene", "")), "duration_s": float(r.get("wall_s", r.get("seconds", 0.0))),
 		"frame": {"count": int(r.get("frames", 0)), "ms": frame_stat, "budget_ms": budget_ms,
 			"fps_avg": 1000.0 / frame_ms if frame_ms > 0.0 else 0.0}}
-	for k: String in ["map", "bots", "players", "tags"]:
+	for k: String in ["map", "bots", "players", "bots_hosted", "remotes_drawn", "tags"]:
 		if opts.has(k):
 			out[k] = opts[k]
+	var remotes := int(opts.get("remotes_drawn", maxi(int(opts.get("players", 0)) - 1, 0)))
+	if String(out.role) != "server" and remotes > 0 and frame_ms > 0.0:
+		# The frame cost shared by the other players on screen (docs/perf-report.md): the number a body pipeline change moves.
+		out["client_ms_per_remote"] = frame_ms / float(remotes)
 	for pair: Array in [["resolution", "window"], ["gpu", "gpu"], ["cpu", "cpu"], ["os", "os"], ["renderer", "renderer"], ["tick_rate", "tick_rate"]]:
 		if mach.has(pair[1]):
 			out[pair[0]] = mach[pair[1]]

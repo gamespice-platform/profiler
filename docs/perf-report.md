@@ -5,7 +5,8 @@ Perf report v1.1 (`schema_version` 1, `schema_minor` 1; additive, every 1.0 repo
 | Key | Content |
 |---|---|
 | `schema`, `schema_version`, `schema_minor` | `gamespice.perf-report`, `1`, `1` (absent in 1.0 reports) |
-| `game_id`, `build`, `platform`, `role`, `scene`, `map`, `bots`, `players`, `resolution`, `gpu`, `cpu`, `os`, `renderer`, `tick_rate`, `duration_s`, `tags` | what ran, where: `platform` is `web` or `native`, `role` `client`, `server` or `standalone` |
+| `game_id`, `build`, `platform`, `role`, `scene`, `map`, `bots`, `players`, `bots_hosted`, `remotes_drawn`, `client_ms_per_remote`, `resolution`, `gpu`, `cpu`, `os`, `renderer`, `tick_rate`, `duration_s`, `tags` | what ran, where: `platform` is `web` or `native`, `role` `client`, `server` or `standalone` |
+| `bots_hosted`, `remotes_drawn`, `client_ms_per_remote` | what a per-player cost compares against: bots this process simulates itself (0 against a dedicated server), other players' bodies the client presents, and `frame.ms.avg / remotes_drawn` (`players - 1` when the game set no `remotes_drawn`; client and standalone roles only). Set the first two with `set_perf_option`; two reports are comparable only when map, players, bots_hosted and resolution match |
 | `box_load` | optional, stamped by the runner (gs-game `gs_game_perf.sh` and `perf_budget.sh`, not the engine): the box `{box, before, after, binary, noisy}` where `before` and `after` are `{load1, cores, godot_procs, heavy_procs, gpu_util}` or `"unknown"`, `binary` is `release`, `editor`, `editor-debug` or `web`, `noisy` is load1 > cores/2. Compare two runs only when it is alike; `perf_upload.py` sends it with the report |
 | `frame` | count, ms stat (min, avg, p50, p95, p99, max), fps, budget, the physics/script/render/wait split |
 | `budget[]` | one row per call-tree node: `id`, `path`, `parent`, `addon`, ms per frame (total and self), share of frame and budget, p95, max, calls |
@@ -29,7 +30,7 @@ A budget `id` is the name a game gave `GSFrameCost.add` (`fc.bots`, `fc.net_recv
 
 1. Nothing for the basics: every recording the profiler writes also writes a perf report. Set `profiler_perf_game_id` (cvar, `GS_PROFILER_PERF_GAME_ID`, `--profiler-perf-game-id`) or the project name is used. Role is `server` on a headless run, else `client`; `profiler_perf_role` overrides.
 2. Name systems `<owner>.<what>` when calling `GSFrameCost.add`.
-3. Say what the run was: `profiler.set_perf_option("map", "dust")`, `"bots"`, `"players"`, `"tags"` (a dictionary of anything else).
+3. Say what the run was: `profiler.set_perf_option("map", "dust")`, `"bots"`, `"players"`, `"bots_hosted"`, `"remotes_drawn"`, `"tags"` (a dictionary of anything else).
 4. Network cost: where a message is sent or read, `GSProfilerNetCost.add(&"snapshot", GSProfilerNetCost.OUT, bytes)` (and `IN`). One bool test when no recording runs.
 5. Loads: `var t := GSProfilerLoads.now()` before and `GSProfilerLoads.add("res://maps/dust.tscn", &"map", t)` after.
 6. Signal fan-out: `GSProfilerSignals.emitted(self, &"health_changed")` next to the emit (reads the connection count; or `note(&"name", receivers)`). Allocation counters: `GSProfilerCounts.add(&"emit.hit")`; they show under `memory.top_allocs` and `counters`.

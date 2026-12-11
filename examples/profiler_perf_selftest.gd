@@ -5,7 +5,7 @@ extends Node
 ## open-ended capture, and that file against the required keys (and the schema when tools/perf_report_check.py runs).
 
 const SECTIONS := 11
-const CHECKS := 78
+const CHECKS := 79
 const DIR := "user://profiler_perf_selftest"
 
 var _sections := 0
@@ -225,6 +225,7 @@ func _gpu() -> void:
 	var g2 := GSProfilerGpuTime.new()
 	g2.begin(holder, RID())
 	_check(g2.viewports.size() == 2, "begin finds a SubViewport below the root")
+	_check(g2._vp_mode.size() == 2 and g2._vp_size.size() == 2, "viewport rows carry update mode and size")
 	sub.free()
 	g2.sample()
 	_check(g2.viewports.size() == 1 and g2.viewports[0].name == "root", "a SubViewport freed while recording is dropped, not read through its freed RID")

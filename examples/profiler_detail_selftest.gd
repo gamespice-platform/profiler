@@ -187,7 +187,7 @@ func _live() -> void:
 	prof.add_counter("unlisted", func() -> int: return 3)
 	var base := await _record(prof)
 	_check(base.has("growth") and not base.has("timeline") and not base.has("groups") and not base.has("census")
-		and not base.has("script_functions") and not (base.monitors as Dictionary).has("texture_mb"), "the default report gains only growth, registered counters included")
+		and not base.has("script_functions") and (base.monitors as Dictionary).has("texture_mb") and (base.monitors as Dictionary).has("buffer_mb") and not (base.monitors as Dictionary).has("draws_visible"), "the default report gains growth and the texture/buffer split, registered counters included")
 	prof.config.timeline = true
 	prof.config.render_detail = true
 	prof.config.census = true

@@ -7,6 +7,7 @@ extends RefCounted
 
 const SOURCE_MEASURED := "measured"
 const SOURCE_UNAVAILABLE := "unavailable"
+const _UPDATE_NAMES: PackedStringArray = ["disabled", "once", "when_visible", "when_parent_visible", "always"]
 const WHY_NONE := "no RenderingDevice: Compatibility renderer, a web export or a headless run"
 
 ## [{name, rid, node}] viewports read each frame; filled by [method begin]. node is the SubViewport's instance id (0 for
@@ -16,6 +17,9 @@ var viewports: Array[Dictionary] = []
 var _rd: RenderingDevice = null
 var _vp_cpu: Dictionary = {}
 var _vp_gpu: Dictionary = {}
+## name -> update mode / size read at [method begin]: a viewport that redraws every frame costs its render time every frame.
+var _vp_mode: Dictionary[String, String] = {}
+var _vp_size: Dictionary[String, Vector2i] = {}
 var _pass_sum: Dictionary = {}
 var _pass_max: Dictionary = {}
 var _pass_n: Dictionary = {}
@@ -28,6 +32,12 @@ static func available() -> bool:
 	return not OS.has_feature("web") and DisplayServer.get_name() != "headless" and RenderingServer.get_rendering_device() != null
 
 
+## Records the update mode and size of one viewport for the report rows.
+func _describe(vp_name: String, vp: Viewport) -> void:
+	_vp_mode[vp_name] = _UPDATE_NAMES[clampi((vp as SubViewport).render_target_update_mode, 0, 4)] if vp is SubViewport else "always"
+	_vp_size[vp_name] = Vector2i.ZERO if vp == null else Vector2i(vp.get_visible_rect().size)
+
+
 ## Starts measuring [param root] and every SubViewport below it, on top of [param main] (the root viewport's RID).
 func begin(root: Node, main: RID) -> void:
 	viewports.clear()
@@ -37,7 +47,9 @@ func begin(root: Node, main: RID) -> void:
 			var n: Node = stack.pop_back()
 			stack.append_array(n.get_children())
 			if n is SubViewport:
+				_describe(String(n.get_path()), n as SubViewport)
 				viewports.append({"name": String(n.get_path()), "rid": (n as SubViewport).get_viewport_rid(), "node": n.get_instance_id()})
+	_describe("root", root.get_viewport() if root != null else null)
 	viewports.push_front({"name": "root", "rid": main, "node": 0})
 	for v: Dictionary in viewports:
 		if (v.rid as RID).is_valid():
@@ -109,7 +121,10 @@ func report(top: int) -> Dictionary:
 	var vp_frames := maxi(_frames, 1)
 	var vps: Array = []
 	for n: String in _vp_gpu:
-		vps.append({"name": n, "gpu_ms": float(_vp_gpu[n]) / vp_frames, "cpu_ms": float(_vp_cpu.get(n, 0.0)) / vp_frames})
+		var row := {"name": n, "gpu_ms": float(_vp_gpu[n]) / vp_frames, "cpu_ms": float(_vp_cpu.get(n, 0.0)) / vp_frames}
+		row["update"] = _vp_mode.get(n, "")
+		row["size"] = [_vp_size.get(n, Vector2i.ZERO).x, _vp_size.get(n, Vector2i.ZERO).y]
+		vps.append(row)
 	vps.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.gpu_ms > b.gpu_ms)
 	var passes: Array = []
 	for n: String in _pass_sum:

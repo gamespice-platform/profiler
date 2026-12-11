@@ -21,12 +21,12 @@ const MONITORS: Array = [
 	["orphan_nodes", Performance.OBJECT_ORPHAN_NODE_COUNT, 1.0],
 	["static_mb", Performance.MEMORY_STATIC, 1.0 / 1048576.0],
 	["video_mb", Performance.RENDER_VIDEO_MEM_USED, 1.0 / 1048576.0],
+	["texture_mb", Performance.RENDER_TEXTURE_MEM_USED, 1.0 / 1048576.0],
+	["buffer_mb", Performance.RENDER_BUFFER_MEM_USED, 1.0 / 1048576.0],
 ]
 const PHASES: Array[String] = ["physics", "script", "render", "wait"]
 ## Read with [member render_detail]: report name, monitor, scale.
 const RENDER_MONITORS: Array = [
-	["texture_mb", Performance.RENDER_TEXTURE_MEM_USED, 1.0 / 1048576.0],
-	["buffer_mb", Performance.RENDER_BUFFER_MEM_USED, 1.0 / 1048576.0],
 	["resources", Performance.OBJECT_RESOURCE_COUNT, 1.0],
 ]
 ## Monitors whose first-to-last change the report gives as growth.

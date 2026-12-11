@@ -56,6 +56,10 @@ Set `profiler_perf_upload_url` (cvar, `GS_PROFILER_PERF_UPLOAD_URL`, `--profiler
 
 ## Frozen-bench baselines
 
+### Ingesting an owner's recording
+
+A report the owner records in a shipped build (F10, `perf-<stamp>.json` in the user data folder) reaches the ledger in one of three ways, none of which puts a token in a command line or a log: set `GS_PROFILER_PERF_UPLOAD_URL` and `NIGHTLY_PERF_TOKEN` (or `profiler_perf_upload_token_file`) before the run so the build uploads it itself; or run `python3 tools/perf_upload.py perf-<stamp>.json --url <nightly> --token-file <path>` afterwards; or `nightly perf ingest perf-<stamp>.json --game <id> --role client`. Check the report first with `python3 tools/perf_report_check.py perf-<stamp>.json`: `commit` must not be `unknown` (the build was packaged with gs-ci's `build_id.json` stamp), and `map`, `bots`, `players`, `bots_hosted` and `remotes_drawn` say what was drawn, so `client_ms_per_remote` compares a 32 and a 64 player run.
+
 `tools/frozen_bench_to_perf.py run.out > perf.json` turns the `FROZEN_BENCH` result of GameSpice Game's `gs_game_frozen_bench.sh` into a v1.1 report (frame = the server tick: avg, p50, p99, max; `tags.source` = `frozen-bench`, plus preset, box, runs, cpu ms per tick, RSS). It validates the result with `perf_report_check.py`; ingest it the normal way (`perf_upload.py` or `nightly perf ingest perf.json --game ... --role ...`). Tested by `tools/frozen_bench_to_perf_test.py`.
 
 ## Open-ended capture

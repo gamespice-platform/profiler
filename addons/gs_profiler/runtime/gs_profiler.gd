@@ -101,6 +101,7 @@ func _ready() -> void:
 	config.changed.connect(_apply)
 	if register_as_service:
 		GSRegistry.register(SERVICE, self)
+	GSProfilerTickLog.start(self, config.tick_log)
 	set_process_input(InputMap.has_action(CAPTURE_ACTION) or InputMap.has_action(MENU_ACTION))
 	_apply()
 

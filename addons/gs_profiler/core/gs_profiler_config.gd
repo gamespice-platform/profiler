@@ -163,6 +163,9 @@ extends GSConfig
 ## A file (user:// or absolute) whose first line is the ingest token, read when NIGHTLY_PERF_TOKEN is not set.
 @export var perf_upload_token_file: String = ""
 
+## Seconds between `TICK_HIST` log lines (the physics tick's cost p50/p95/p99/max; gs_profiler_tick_log.gd): 0 = off, -1 = every 30 s on a headless or dedicated server and off elsewhere.
+@export var tick_log: float = -1.0
+
 ## Also sample native stacks with Linux perf while recording (docs/deep-mode.md).
 @export var deep: bool = false
 

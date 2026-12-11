@@ -54,6 +54,10 @@ Set `profiler_perf_upload_url` (cvar, `GS_PROFILER_PERF_UPLOAD_URL`, `--profiler
 
 `python3 tools/perf_upload.py perf-<stamp>.json --url <nightly> [--folded rec.folded] [--token-file path]` does the same from a shell or CI (token from the environment or the file, never an argument); `tools/perf_upload_test.py` checks it against a local server.
 
+## Server tick cost log
+
+A server's perf report cannot say what a sim tick costs: its frame is the idle frame of a headless process. `GSProfilerTickLog` (on by default under a headless or dedicated-server run, cvar `profiler_tick_log`, env `GS_PROFILER_TICK_LOG`, `--profiler-tick-log N`; 0 = off, N = seconds between lines, default 30 on a server) logs one line without any recording: `TICK_HIST {"ticks","tick_hz","tick_ms":{p50,p95,p99,max},"interval_ms":{...},"over_period"}`. `tick_ms` is the wall time from a physics tick's start to the end of every script's `_physics_process` (the Jolt step is not in it); `interval_ms` is the pacing between tick starts; `over_period` counts ticks dearer than one tick is long. Grep the server log for `TICK_HIST`.
+
 ## Frozen-bench baselines
 
 ### Ingesting an owner's recording

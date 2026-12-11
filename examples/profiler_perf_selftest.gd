@@ -5,7 +5,7 @@ extends Node
 ## open-ended capture, and that file against the required keys (and the schema when tools/perf_report_check.py runs).
 
 const SECTIONS := 11
-const CHECKS := 76
+const CHECKS := 78
 const DIR := "user://profiler_perf_selftest"
 
 var _sections := 0
@@ -123,6 +123,10 @@ func _live() -> void:
 	_check(GSProfilerPerfReport.problems(p).is_empty(), "the perf report has every required key")
 	_check(p.game_id == "selftest-game" and p.role == "client" and p.platform == "native" and p.map == "box" and int(p.bots) == 4, "game id, role, platform and options are written")
 	_check(int(p.bots_hosted) == 4 and int(p.remotes_drawn) == 4 and absf(float(p.client_ms_per_remote) * 4.0 - float(p.frame.ms.avg)) < 0.001, "bots_hosted, remotes_drawn and client_ms_per_remote are written")
+	var ts := PackedInt64Array([0, 4000, 15000, 17000, 30000, 50000, 45000, 0])
+	var th := GSProfilerTickLog.summarize(ts, 66.0)
+	_check(int(th.ticks) == 3 and float(th.tick_ms.max) == 20.0 and int(th.over_period) == 1 and float(th.interval_ms.max) == 15.0, "TICK_HIST sums ticks, cost, pacing and ticks over the period")
+	_check(GSProfilerTickLog.resolve_seconds(-1.0, true) == 30.0 and GSProfilerTickLog.resolve_seconds(-1.0, false) == 0.0 and GSProfilerTickLog.resolve_seconds(0.0, true) == 0.0, "profiler_tick_log: auto is 30 s on a server, 0 is off")
 	_check(int(p.frame.count) > 0 and p.frame.ms.has("p99") and p.frame.ms.has("max"), "frame percentiles are written")
 	_check(p.has("network") and p.network.by_class[0].class == "snap" and p.network.by_class[0].bytes == 64, "network cost per class is written")
 	_check(p.has("render") and p.render.has("top_draw") and p.render.top_draw.size() > 0, "the draw scan lists meshes and materials")

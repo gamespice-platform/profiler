@@ -131,3 +131,9 @@ static func _add_textures(res: Variant, seen: Dictionary, rows: Array) -> void:
 		for u: Dictionary in sm.shader.get_shader_uniform_list() if sm.shader != null else []:
 			if u.type == TYPE_OBJECT:
 				_add_textures(sm.get_shader_parameter(u.name), seen, rows)
+
+
+## Hands every census line to [param sink] (a Callable taking a String): the one-call form for a bench's end of run.
+static func report(top: int, root: Node, sink: Callable) -> void:
+	for line: String in lines(snapshot(top, root)):
+		sink.call(line)

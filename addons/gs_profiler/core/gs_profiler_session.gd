@@ -6,6 +6,7 @@ extends RefCounted
 ## [method to_report] gives the report keys version 2 adds.
 
 ## Engine monitors read every frame: report name, monitor, scale.
+## time_process, time_physics and time_navigation are the engine's slowest frame of the last second, refreshed once a second (Main::iteration process_max), not a per-frame cost: their average is far above the frame phases.
 const MONITORS: Array = [
 	["time_process_ms", Performance.TIME_PROCESS, 1000.0],
 	["time_physics_ms", Performance.TIME_PHYSICS_PROCESS, 1000.0],

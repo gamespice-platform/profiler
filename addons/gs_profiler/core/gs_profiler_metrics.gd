@@ -6,7 +6,7 @@ extends RefCounted
 ## Engine monitors only, so it works on a headless server with nothing instrumented.
 
 
-## Frame, process and physics times from the engine's monitors, in ms.
+## Frame, process and physics times from the engine's monitors, in ms. process_ms and physics_ms are the slowest frame of the last second (the engine refreshes them once a second), so they read high against frame_ms.
 static func frame() -> Dictionary:
 	var fps := Performance.get_monitor(Performance.TIME_FPS)
 	return {

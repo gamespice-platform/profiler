@@ -60,3 +60,9 @@ scons platform=linuxbsd target=template_release debug_symbols=yes production=yes
 ```
 
 and run the game with that binary for the deep recording. The same source tree is where a Tracy build would start.
+
+## Texture census
+
+`GSProfilerTextureCensus.snapshot(top)` lists the textures the renderer holds, biggest first: path, size, format, MB, bits per pixel and whether the format is block-compressed, plus the compressed and uncompressed totals and a count of uncompressed textures with a side of 2048 px or more.
+It reads `RenderingServer.texture_debug_usage`, so it needs a GPU renderer; a headless run returns `available: false`.
+Mipmaps are inside the byte count, so an uncompressed RGBA8 texture with mips shows 42.7 bpp and a DXT5 one 10.7.

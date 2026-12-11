@@ -4,8 +4,8 @@ extends Node
 ## the script function table, the node census, the noise-floor diff, and a live recording with them all on
 ## next to one with them off (the default report gains only growth).
 
-const SECTIONS := 7
-const CHECKS := 36
+const SECTIONS := 8
+const CHECKS := 39
 const DIR := "user://profiler_detail_selftest"
 const SCRIPT_TABLE := """ACCUMULATED: total: 0.191661
 0:res://bots/brain.gd::21::think
@@ -29,6 +29,7 @@ func _ready() -> void:
 	_scripts()
 	_compare()
 	_native_calls()
+	_texture_census()
 	await _live()
 	var _c := GSPaths.remove_tree(DIR)
 	print("profiler_detail_selftest: %d of %d sections, %d checks (want %d), %d failed" % [_sections, SECTIONS, _checks, CHECKS, _failed])
@@ -216,3 +217,12 @@ func _record(prof: GSProfiler) -> Dictionary:
 	if not res.ok:
 		return {}
 	return GSPaths.read_json(res.value).value
+
+
+func _texture_census() -> void:
+	_check(not GSProfilerTextureCensus.is_compressed(Image.FORMAT_RGBA8) and GSProfilerTextureCensus.is_compressed(Image.FORMAT_DXT5)
+		and GSProfilerTextureCensus.is_compressed(Image.FORMAT_ASTC_4x4), "RGBA8 is uncompressed; DXT5 and ASTC are compressed")
+	_check(GSProfilerTextureCensus.format_name(Image.FORMAT_DXT5) == "DXT5", "a format is named without its prefix")
+	var snap := GSProfilerTextureCensus.snapshot(5)
+	_check((snap.rows as Array).size() <= 5 and GSProfilerTextureCensus.lines(snap).size() >= 1, "a snapshot is capped to its top rows and has a totals line")
+	_sections += 1

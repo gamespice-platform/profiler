@@ -9,12 +9,18 @@ const BIG_SIDE := 2048
 
 
 ## {available, count, total_mb, compressed_mb, uncompressed_mb, big_uncompressed, rows: [{path, w, h, depth, format, mb, bpp, compressed}]}
-## with at most [param top] rows, biggest first. [param big_uncompressed] counts uncompressed textures with a side >= BIG_SIDE.
-static func snapshot(top: int = 40) -> Dictionary:
-	var out := {"available": false, "count": 0, "total_mb": 0.0, "compressed_mb": 0.0, "uncompressed_mb": 0.0, "big_uncompressed": 0, "rows": []}
-	if not RenderingServer.has_method("texture_debug_usage"):
+## with at most [param top] rows (source: the renderer's own list, else, with a [param root], the textures its nodes reference), biggest first. [param big_uncompressed] counts uncompressed textures with a side >= BIG_SIDE.
+static func snapshot(top: int = 40, root: Node = null) -> Dictionary:
+	var out := {"available": false, "source": "none", "count": 0, "total_mb": 0.0, "compressed_mb": 0.0, "uncompressed_mb": 0.0, "big_uncompressed": 0, "rows": []}
+	var usage: Array = []
+	if RenderingServer.has_method("texture_debug_usage"):
+		usage = RenderingServer.call("texture_debug_usage")
+		out.source = "renderer"
+	if usage.is_empty() and root != null and DisplayServer.get_name() != "headless":
+		usage = tree_textures(root)
+		out.source = "tree"
+	if usage.is_empty():
 		return out
-	var usage: Array = RenderingServer.call("texture_debug_usage")
 	out.available = true
 	var rows: Array = []
 	var total := 0
@@ -66,3 +72,62 @@ static func lines(snap: Dictionary) -> PackedStringArray:
 	for r: Dictionary in snap.rows:
 		out.append("TEXCENSUS %.2fMB %dx%d %s %.1fbpp%s %s" % [r.mb, r.w, r.h, r.format, r.bpp, "" if r.compressed else " UNCOMPRESSED", r.path])
 	return out
+
+
+## The textures a node tree references, each once: [{path, width, height, depth, format, bytes}] from mesh materials, sprites and UI.
+static func tree_textures(root: Node) -> Array:
+	var seen := {}
+	var rows: Array = []
+	var stack: Array[Node] = [root]
+	while not stack.is_empty():
+		var n: Node = stack.pop_back()
+		stack.append_array(n.get_children(true))
+		for res: Variant in node_resources(n):
+			_add_textures(res, seen, rows)
+	return rows
+
+
+static func node_resources(n: Node) -> Array:
+	var out: Array = []
+	if n is GeometryInstance3D:
+		out.append((n as GeometryInstance3D).material_override)
+		if n is MeshInstance3D:
+			var mi := n as MeshInstance3D
+			for i in mi.get_surface_override_material_count():
+				out.append(mi.get_active_material(i))
+	elif n is Sprite3D:
+		out.append((n as Sprite3D).texture)
+	elif n is Sprite2D:
+		out.append((n as Sprite2D).texture)
+	elif n is TextureRect:
+		out.append((n as TextureRect).texture)
+	return out
+
+
+static func _add_textures(res: Variant, seen: Dictionary, rows: Array) -> void:
+	if res == null:
+		return
+	if res is Texture2D:
+		var t := res as Texture2D
+		var id := t.get_instance_id()
+		if seen.has(id):
+			return
+		seen[id] = true
+		var img := t.get_image()
+		if img == null:
+			return
+		rows.append({"path": t.resource_path if t.resource_path != "" else "%s#%d" % [t.get_class(), id], "width": img.get_width(), "height": img.get_height(),
+				"depth": 1, "format": img.get_format(), "bytes": img.get_data().size()})
+	elif res is BaseMaterial3D:
+		var m := res as BaseMaterial3D
+		for slot in BaseMaterial3D.TEXTURE_MAX:
+			_add_textures(m.get_texture(slot as BaseMaterial3D.TextureParam), seen, rows)
+	elif res is ShaderMaterial:
+		var sm := res as ShaderMaterial
+		var id := sm.get_instance_id()
+		if seen.has(id):
+			return
+		seen[id] = true
+		for u: Dictionary in sm.shader.get_shader_uniform_list() if sm.shader != null else []:
+			if u.type == TYPE_OBJECT:
+				_add_textures(sm.get_shader_parameter(u.name), seen, rows)

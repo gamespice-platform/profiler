@@ -82,3 +82,7 @@ Exactly one reader drains `GSFrameCost` per frame (`GSHitchLog` while enabled). 
 ## Existing frame clocks
 
 `GSHitchLog` keeps its old behaviour and fields; `systems` is an addition. GameSpice Menu's `GSMenuFrameClock` and game-fatal-contact's frame probe keep working and can be retired in favour of a `GSProfiler` once each consumer moves.
+
+## Object census (non-node objects)
+
+The node census cannot see RefCounted and plain Objects, and the engine lists none by class. `GSProfilerObjectCensus.totals()` reads the engine counters (objects, nodes, resources, other = objects minus nodes minus resources). `reach(root)` walks script variables, metas, dictionaries, arrays (depth 6) and running tweens from the tree and counts Objects by class (a script's class_name, else its file name, else the native class). `GSProfilerObjectSoak` samples both every `interval_sec` and `finish()` ranks classes by least-squares slope per minute. `unreached_per_min` is the engine's `other` slope minus the reached slope: a rise there is held by something the walk cannot see (a static variable, a native cache, a signal connection), not a growing GDScript container.

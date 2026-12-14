@@ -4,8 +4,8 @@ extends Node
 ## the script function table, the node census, the noise-floor diff, and a live recording with them all on
 ## next to one with them off (the default report gains only growth).
 
-const SECTIONS := 8
-const CHECKS := 39
+const SECTIONS := 9
+const CHECKS := 49
 const DIR := "user://profiler_detail_selftest"
 const SCRIPT_TABLE := """ACCUMULATED: total: 0.191661
 0:res://bots/brain.gd::21::think
@@ -30,6 +30,7 @@ func _ready() -> void:
 	_compare()
 	_native_calls()
 	_texture_census()
+	_object_census()
 	await _live()
 	var _c := GSPaths.remove_tree(DIR)
 	print("profiler_detail_selftest: %d of %d sections, %d checks (want %d), %d failed" % [_sections, SECTIONS, _checks, CHECKS, _failed])
@@ -225,4 +226,53 @@ func _texture_census() -> void:
 	_check(GSProfilerTextureCensus.format_name(Image.FORMAT_DXT5) == "DXT5", "a format is named without its prefix")
 	var snap := GSProfilerTextureCensus.snapshot(5)
 	_check((snap.rows as Array).size() <= 5 and GSProfilerTextureCensus.lines(snap).size() >= 1, "a snapshot is capped to its top rows and has a totals line")
+	_sections += 1
+
+
+class Held:
+	extends RefCounted
+	var kept: Array = []
+	var table: Dictionary = {}
+	var loop: Array = []
+
+
+## Non-node objects by class: reachable ones counted through script variables, dictionaries, arrays and metas, the engine totals, and the growth ranking.
+func _object_census() -> void:
+	var holder := Node.new()
+	add_child(holder)
+	var h := Held.new()
+	h.kept.append_array([Object.new(), Object.new(), Object.new()])
+	for i in 5:
+		h.table[i] = Held.new()
+	h.loop.append(h.loop)
+	holder.set_meta("held", h)
+	var res := Resource.new()
+	holder.set_meta("res", res)
+	var before := GSProfilerObjectCensus.totals()
+	var r := GSProfilerObjectCensus.reach(self)
+	var key := GSProfilerObjectCensus.class_key(h)
+	_check(int(r.other.get("Object", 0)) == 3, "reach counts three plain Objects held in an array")
+	_check(int(r.other.get(key, 0)) == 6, "reach counts the held object and the five in a dictionary under one class (%s)" % key)
+	_check(int(r.resources.get("Resource", 0)) == 1, "reach counts a Resource under resources, not other")
+	_check(not r.truncated and int(r.visited) > 10, "a cyclic array does not stop or loop the walk")
+	var small := GSProfilerObjectCensus.reach(self, 3)
+	_check(small.truncated and int(small.visited) == 3, "a walk past its visit cap says it was truncated")
+	var more: Array = []
+	for i in 40:
+		more.append(RefCounted.new())
+	var after := GSProfilerObjectCensus.totals()
+	_check(int(after.other) - int(before.other) >= 40 and int(after.nodes) == int(before.nodes), "the engine's other count rises by the 40 RefCounted held, nodes unchanged")
+	var samples: Array = []
+	for i in 6:
+		samples.append({"t": i * 60.0, "totals": {"objects": 100 + 30 * i, "nodes": 50, "resources": 10, "other": 40 + 30 * i, "orphans": 0},
+			"other": {"Grower": 10 + 20 * i, "Flat": 7}, "resources": {"Res": 3}})
+	var g := GSProfilerObjectCensus.growth(samples, 2)
+	_check(is_equal_approx(float(g.minutes), 5.0) and is_equal_approx(float(g.totals.other.per_min), 30.0), "growth reads 30 other objects per minute over 5 minutes")
+	_check((g.classes as Array).size() == 2 and g.classes[0]["class"] == "Grower" and is_equal_approx(float(g.classes[0].per_min), 20.0), "the top grower is first at 20 per minute")
+	_check(is_equal_approx(float(g.unreached_per_min), 10.0), "the rise the walk did not reach is the engine slope minus the reached slope")
+	_check(GSProfilerObjectCensus.text(g).contains("Grower") and (GSProfilerObjectCensus.growth([], 3).classes as Array).is_empty(), "the text names the grower; fewer than two samples give an empty ranking")
+	holder.free()
+	more.clear()
+	for o: Object in h.kept:
+		o.free()
 	_sections += 1

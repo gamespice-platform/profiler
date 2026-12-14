@@ -25,6 +25,16 @@ var _left := 0.0
 var _skipped := 0
 
 
+## Adds a soak under [param parent] sampling every [param every] seconds; null when [param every] is 0 or less.
+static func attach(parent: Node, every: float) -> Node:
+	if every <= 0.0:
+		return null
+	var s := GSProfilerObjectSoak.new()
+	s.interval_sec = every
+	parent.add_child(s)
+	return s
+
+
 func _ready() -> void:
 	_t0_usec = Time.get_ticks_usec()
 	_take()

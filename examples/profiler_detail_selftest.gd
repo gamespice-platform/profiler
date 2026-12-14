@@ -245,13 +245,16 @@ func _object_census() -> void:
 	for i in 5:
 		h.table[i] = Held.new()
 	h.loop.append(h.loop)
+	var dead := Object.new()
+	h.kept.append(dead)
+	dead.free()
 	holder.set_meta("held", h)
 	var res := Resource.new()
 	holder.set_meta("res", res)
 	var before := GSProfilerObjectCensus.totals()
 	var r := GSProfilerObjectCensus.reach(self)
 	var key := GSProfilerObjectCensus.class_key(h)
-	_check(int(r.other.get("Object", 0)) == 3, "reach counts three plain Objects held in an array")
+	_check(int(r.other.get("Object", 0)) == 3, "reach counts three plain Objects held in an array and skips a freed one without a cast error")
 	_check(int(r.other.get(key, 0)) == 6, "reach counts the held object and the five in a dictionary under one class (%s)" % key)
 	_check(int(r.resources.get("Resource", 0)) == 1, "reach counts a Resource under resources, not other")
 	_check(not r.truncated and int(r.visited) > 10, "a cyclic array does not stop or loop the walk")
@@ -273,6 +276,7 @@ func _object_census() -> void:
 	_check(GSProfilerObjectCensus.text(g).contains("Grower") and (GSProfilerObjectCensus.growth([], 3).classes as Array).is_empty(), "the text names the grower; fewer than two samples give an empty ranking")
 	holder.free()
 	more.clear()
-	for o: Object in h.kept:
-		o.free()
+	for o: Variant in h.kept:
+		if is_instance_valid(o):
+			(o as Object).free()
 	_sections += 1

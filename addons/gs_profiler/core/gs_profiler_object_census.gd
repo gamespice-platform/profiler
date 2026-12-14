@@ -93,9 +93,11 @@ static func _script_vars(sc: Script) -> PackedStringArray:
 static func _push_value(v: Variant, stack: Array, seen: Dictionary, depth: int) -> void:
 	match typeof(v):
 		TYPE_OBJECT:
-			var o := v as Object
-			if o != null and is_instance_valid(o) and not seen.has(o.get_instance_id()):
-				stack.append(o)
+			# A variable can hold a freed object; casting it errors, so test the Variant first.
+			if is_instance_valid(v):
+				var o := v as Object
+				if not seen.has(o.get_instance_id()):
+					stack.append(o)
 		TYPE_DICTIONARY:
 			if depth < MAX_DEPTH:
 				var d := v as Dictionary

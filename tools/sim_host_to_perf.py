@@ -2,7 +2,7 @@
 """Reads a sim-host bench log (a game's `--sim_server 1 --sim_bench_sec N` run: SIM_HOST report windows, `grew to` and `retier`
 events) and prints the per-rate phases: ticks/s, tick p50/p95/max against the budget, ticks over budget, rewind fallbacks and
 stranded bots. With --ingest it also writes a perf report v1.1 (the frame = the server tick of the settled windows) and runs
-`nightly perf ingest FILE --game GAME --role server`, which is the ledger row.
+`nightly perf ingest - --game GAME --role server` (the report on stdin), which is the ledger row.
 
     python3 tools/sim_host_to_perf.py run.log --game fc --map cp-orange-x3 --bots 64 --box staging02 --commit abc123 --label before
     python3 tools/sim_host_to_perf.py run.log --game fc --ingest --label after
@@ -148,7 +148,9 @@ def main(argv=None):
     with open(path, "w", encoding="utf-8") as f:
         f.write(json.dumps(rep, indent=1, sort_keys=True) + "\n")
     if a.ingest:
-        return subprocess.call(["nightly", "perf", "ingest", path, "--game", a.game, "--role", "server"])
+        # nightly runs as another user (core) that cannot open the box user's files, so the report goes in on stdin.
+        with open(path, "rb") as fh:
+            return subprocess.call(["nightly", "perf", "ingest", "-", "--game", a.game, "--role", "server"], stdin=fh)
     return 0
 
 

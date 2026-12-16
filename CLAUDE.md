@@ -31,6 +31,7 @@ Names the system behind a frame spike, its period when it repeats, an overlay of
 | `addons/gs_profiler/core/gs_profiler_gpu_time.gd`, `_trace_art.gd`, `_upload.gd` | `render.gpu` (measured viewport/pass GPU ms, labelled fallback), the `.trace.html/.png` artifacts from folded stacks, the Nightly uploader (token from env/file only, never argv or logs); `tools/perf_upload.py` is the CLI twin |
 | `tools/perf_native.py`, `tools/perf_native_capture.sh` | launch-mode `perf record` of a headless run, and its fold, flame graph and per-category ms/tick tables ([deep-mode](docs/deep-mode.md)); tested by `tools/perf_native_test.py` |
 | `tools/frozen_bench_to_perf.py` | a gs-game frozen-bench `FROZEN_BENCH` result as a perf report v1.1 for the ledger; tested by `tools/frozen_bench_to_perf_test.py` |
+| `tools/sim_host_to_perf.py` | a game's sim-host bench log (`SIM_HOST` windows, growth and re-tier events) as per-rate phases, and with `--ingest` a perf report v1.1 plus `nightly perf ingest` (the ledger row); tested by `tools/sim_host_to_perf_test.py` |
 | `tools/profile_compare.py` | compare two report JSONs; `--diff` for changes above the noise floor; tested by `tools/profile_compare_test.py` |
 | `tools/screenshot.sh`, `tools/menu_tab_shot.gd` | render the demo, or (`menu`) GameSpice Menu's Advanced page with a profiler placed, under Xvfb |
 

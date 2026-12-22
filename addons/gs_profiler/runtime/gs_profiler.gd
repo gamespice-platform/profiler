@@ -747,7 +747,10 @@ func _on_frame(rec: Dictionary) -> void:
 		_on_spike(rec)
 	if _recording and _session != null:
 		_session.add(rec, _ticks.take() if _ticks != null else PackedInt64Array())
-		_session.add_overhead(Time.get_ticks_usec() - t0)
+		var spent := Time.get_ticks_usec() - t0
+		_session.add_overhead(spent)
+		# The new frame pays for reading the last one: named, so a span around `process_frame` does not pass it off as the game.
+		GSFrameCost.span(&"profiler.on_frame", t0, spent)
 	if _recording and _gpu != null:
 		_gpu.sample()
 	if _recording and not _unlimited and not _stop_pending and elapsed_s() >= _rec_seconds:

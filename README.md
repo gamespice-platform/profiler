@@ -60,7 +60,7 @@ Everything is off by default.
 | `profiler_render_detail 1` | Texture and buffer memory, draw split, render CPU/GPU ms. |
 | `profiler_groups bots:ai.bot` | Unit counts per frame and each system's cost per unit. |
 | `profiler_census 1` | Node classes that grew. |
-| `profiler_script_top 30` | GDScript functions by self time (run with `-d`). |
+| `profiler_script_top 30` | GDScript functions by self time (debug build run with `-d`; a release export cannot). |
 | `profiler_reference <path.json>` | Diff each written report against that file (`.diff.txt`). |
 | `profiler_compare a.json b.json` | Diff two reports; one path is compared with the newest. |
 

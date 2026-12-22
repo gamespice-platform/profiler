@@ -21,6 +21,29 @@ var _starting := false
 var _ours := false
 
 
+## The engine flags a server child needs to time its GDScript functions as this process does; they go before `--`.
+## Empty unless this is a debug build under -d. `--ignore-error-breaks` keeps a script error from stopping the child at a prompt.
+static func child_args() -> PackedStringArray:
+	if GSProfilerScripts.unavailable() != "":
+		return PackedStringArray()
+	return PackedStringArray(["-d", "--ignore-error-breaks"])
+
+
+## All a game's listen-server client needs: once the profiler service is up, a companion under [param parent] linked to it.
+static func attach(parent: Node, send_fn: Callable) -> void:
+	var found: Object = GSRegistry.get_service(&"gs_profiler")
+	while found == null:
+		var registered: Array = await GSRegistry.signals().service_registered
+		if registered[0] == &"gs_profiler":
+			found = registered[1]
+	if not is_instance_valid(parent):
+		return
+	var companion := GSProfilerCompanion.new()
+	companion.name = "ProfilerCompanion"
+	parent.add_child(companion)
+	companion.link(found as GSProfiler, send_fn)
+
+
 func link(with_profiler: GSProfiler, send_fn: Callable) -> void:
 	profiler = with_profiler
 	send = send_fn

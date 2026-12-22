@@ -1,11 +1,14 @@
 class_name GSProfilerScripts
 extends RefCounted
 
-## GDScript function times for a recording: total and self time and calls per function, from the engine's script profiler, which runs only under the local debugger (start the game with -d).
+## GDScript function times for a recording: total and self time and calls per function, from the engine's script profiler, which runs only under the local debugger (start the game with -d) of a debug build.
+## A release export cannot: the engine compiles the per-function timing out (`GDScriptLanguage::profiling_*` are `#ifdef DEBUG_ENABLED`), so its table is empty.
 ## The table arrives as printed lines, which a [Logger] catches and [method parse] reads.
 
 const CHANNEL := "gs.profiler"
 const HEADER := "ACCUMULATED"
+## Functions kept when a process that can time them records without `script_top`.
+const DEFAULT_TOP := 100
 ## Rows from this file are left out: [method start] turns the engine profiler on mid-call, so it reads as open all recording.
 const OWN_SCRIPT := "gs_profiler/runtime/gs_profiler_scripts.gd"
 
@@ -30,12 +33,22 @@ var _catcher: Catcher = null
 var _started_usec := 0
 
 
-## Starts the script profiler; fails when the game was not started with -d.
-func start() -> GSResult:
+## Why this process cannot time GDScript functions; "" when it can.
+static func unavailable() -> String:
+	if not OS.is_debug_build():
+		return "release build: the engine times GDScript functions only in debug builds"
 	if not EngineDebugger.is_active():
-		return GSResult.fail(GSError.CODE_STATE, "script functions need the game started with -d (the local debugger)")
+		return "script functions need the game started with -d (the local debugger)"
 	if not EngineDebugger.has_profiler(&"scripts"):
-		return GSResult.fail(GSError.CODE_STATE, "this build has no scripts profiler")
+		return "the attached debugger has no scripts profiler: start the game with -d"
+	return ""
+
+
+## Starts the script profiler; fails with [method unavailable]'s reason.
+func start() -> GSResult:
+	var why := unavailable()
+	if why != "":
+		return GSResult.fail(GSError.CODE_STATE, why)
 	_catcher = Catcher.new()
 	OS.add_logger(_catcher)
 	EngineDebugger.profiler_enable(&"scripts", true)

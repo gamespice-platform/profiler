@@ -48,4 +48,10 @@ Over RCON every command above works as on the console. For a query client, `prof
 
 A client that runs its server as a child process adds `GSProfilerCompanion` and calls `link(profiler, send)`, where `send` runs one console line on that server and returns the reply (`GSResult`, may be a coroutine). Every client recording (F10, `profiler_capture`, `record`) then records the server over the same window, and the server's report lands beside the client's as `server-profile-<stamp>.json/.txt/.folded`. The server needs `GSProfilerServer` installed and both processes must share a disk. Load the script by path (`res://addons/gs_profiler/runtime/gs_profiler_companion.gd`) so a build without it still parses.
 
-The server report's function level is its named sections and native timers, the same as the client's; per-GDScript-function times need the process run with `-d` and `profiler_script_top`, which the companion does not do.
+A game wires both halves with two calls: `GSProfilerCompanion.child_args()` when it spawns the server process (before `--`) and `GSProfilerCompanion.attach(node, send_fn)` in the client.
+
+## GDScript function times
+
+Every report has the named sections and native timers. Per-function GDScript times (`script_functions`) come only from a **debug build started with `-d`**: the editor binary or a debug export. Such a process records them in every recording (`profiler_script_top` rows, 100 when 0); `child_args()` passes `-d` on to the server process. A dedicated server is started as `godot --headless -d --ignore-error-breaks ...`.
+
+A release export cannot give them: `GDScriptLanguage::profiling_start` and `profiling_get_accumulated_data` (`modules/gdscript/gdscript.cpp`) are compiled only with `DEBUG_ENABLED`, so `-d` yields an empty table. That holds for client and server alike.

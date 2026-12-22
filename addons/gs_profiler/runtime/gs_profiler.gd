@@ -184,7 +184,7 @@ func start_recording(seconds: float = 0.0, open_ended: bool = false) -> GSResult
 	_census = {}
 	_census_start = census() if config.census else {}
 	_script_report = {}
-	if config.script_top > 0:
+	if config.script_top > 0 or GSProfilerScripts.unavailable() == "":
 		_scripts = GSProfilerScripts.new()
 		var sr := _scripts.start()
 		if not sr.ok:
@@ -225,7 +225,7 @@ func stop_recording() -> GSResult:
 	if _session != null:
 		_session.counts = GSProfilerCounts.end()
 	if _scripts != null:
-		_script_report = _scripts.stop(config.script_top, _rec_frames.size(),
+		_script_report = _scripts.stop(config.script_top if config.script_top > 0 else GSProfilerScripts.DEFAULT_TOP, _rec_frames.size(),
 			GSProfilerConfig.parse_buckets(config.script_buckets))
 		_scripts = null
 	if config.census and not _census_start.is_empty():

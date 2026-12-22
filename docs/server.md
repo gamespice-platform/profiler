@@ -17,7 +17,7 @@ All are registered through `GSConsole.add_source` with the `config` admin flag, 
 
 | Command | Answers |
 | --- | --- |
-| `sv_profiler_record [seconds]` | Starts a recording (default `profiler_record_seconds`); it stops itself when the time is up. |
+| `sv_profiler_record [seconds\|open]` | Starts a recording (default `profiler_record_seconds`); it stops itself when the time is up. `open` records until `sv_profiler_stop`. The reply names the directory, the stop reply names the file. |
 | `sv_profiler_stop` | Stops it and writes `profile-<stamp>.json` and `.txt`, the same format as a client's. Replies with the absolute path. |
 | `sv_profiler_status` | Watching, recording, elapsed, spikes, smoothed frame ms, the repeating beat, the directory and the last saved report. |
 | `sv_profiler_frame` | FPS, frame, process and physics ms from the engine monitors, and the smoothed physics, script, render and wait phases. |
@@ -43,3 +43,9 @@ Over RCON every command above works as on the console. For a query client, `prof
 ## Tested
 
 `examples/profiler_selftest`'s server section installs on a real `GSConsole`, refuses RCON and chat callers without `config`, records and stops over RCON into an absolute log directory, reads every metric command and the JSON line, checks the samples in the report, the query keys with `profiler_query` off and on, and that freeing the profiler removes everything.
+
+## A solo listen server
+
+A client that runs its server as a child process adds `GSProfilerCompanion` and calls `link(profiler, send)`, where `send` runs one console line on that server and returns the reply (`GSResult`, may be a coroutine). Every client recording (F10, `profiler_capture`, `record`) then records the server over the same window, and the server's report lands beside the client's as `server-profile-<stamp>.json/.txt/.folded`. The server needs `GSProfilerServer` installed and both processes must share a disk. Load the script by path (`res://addons/gs_profiler/runtime/gs_profiler_companion.gd`) so a build without it still parses.
+
+The server report's function level is its named sections and native timers, the same as the client's; per-GDScript-function times need the process run with `-d` and `profiler_script_top`, which the companion does not do.

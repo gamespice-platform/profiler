@@ -8,7 +8,7 @@ extends Node
 const CHANNEL := "gs.profiler.server"
 const PERMISSION := "config"
 const COMMANDS := {
-	"sv_profiler_record": "Record frames for N seconds (default profiler_record_seconds) to the server's profile directory.",
+	"sv_profiler_record": "Record frames for N seconds (default profiler_record_seconds), or 'open' until sv_profiler_stop, to the server's profile directory.",
 	"sv_profiler_stop": "Stop the recording and write the JSON and text report.",
 	"sv_profiler_status": "Watching, recording, spikes, the repeating beat and the last saved report.",
 	"sv_profiler_frame": "Frame, process and physics times now, and the smoothed engine phases.",
@@ -97,10 +97,12 @@ func execute(line: String) -> Variant:
 	var args := words.slice(1)
 	match words[0].to_lower():
 		"sv_profiler_record":
-			var r := profiler.start_recording(args[0].to_float() if not args.is_empty() else 0.0)
+			var open := not args.is_empty() and args[0].to_lower() == "open"
+			var r := profiler.start_recording(args[0].to_float() if not args.is_empty() and not open else 0.0, open)
 			if not r.ok:
 				return r
-			return "Recording %.0f s to %s." % [r.value, ProjectSettings.globalize_path(profiler.config.record_dir)]
+			var seconds: Variant = "open, until sv_profiler_stop" if open else roundi(r.value)
+			return "Recording to %s (seconds: %s)." % [ProjectSettings.globalize_path(profiler.config.record_dir), seconds]
 		"sv_profiler_stop":
 			var r := profiler.stop_recording()
 			if not r.ok:

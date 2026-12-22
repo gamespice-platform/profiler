@@ -69,6 +69,7 @@ func _ready() -> void:
 	await _live()
 	await _panel()
 	await _server()
+	await _companion()
 	_report()
 	var _c := GSPaths.remove_tree(DIR)
 	print("profiler_selftest: %d of %d sections, %d checks (want %d), %d failed" % [_sections, SECTIONS, _checks, CHECKS, _failed])
@@ -338,3 +339,67 @@ func _report() -> void:
 		OS.delay_msec(1100)
 	_check(GSProfilerReport.list(DIR + "/prune").size() == 2, "only the newest recordings are kept")
 	_sections += 1
+
+
+## A client recording takes the server process with it (both in this process here).
+func _companion() -> void:
+	var console := GSConsole.new()
+	add_child(console)
+	var server := FakeServer.new()
+	var root := ProjectSettings.globalize_path(DIR).path_join("companion")
+	server.config.log_directory = root.path_join("server")
+	add_child(server)
+	var far := GSProfiler.new()
+	far.config = GSProfilerConfig.new()
+	far.register_as_service = false
+	add_child(far)
+	var _installed := GSProfilerServer.new().install(far, console, server, server.query_source)
+	var near := GSProfiler.new()
+	near.config = GSProfilerConfig.new()
+	near.config.record_dir = root.path_join("client")
+	near.register_as_service = false
+	add_child(near)
+	var sent := PackedStringArray()
+	var link := GSProfilerCompanion.new()
+	add_child(link)
+	link.link(near, func(line: String) -> GSResult:
+		sent.append(line)
+		# A frame late, as over a link.
+		await get_tree().process_frame
+		var text := _run(console, line)
+		return GSResult.success(text) if text.begins_with("Recording") or text.begins_with("Saved to") else GSResult.fail(GSError.CODE_STATE, text))
+	var got: Array[GSResult] = []
+	link.collected.connect(func(r: GSResult) -> void: got.append(r))
+	_check(sent.is_empty(), "an idle companion sends nothing")
+	var _r := near.start_recording(0.0, true)
+	for i in 10:
+		await get_tree().process_frame
+	_check(far.is_recording(), "a client recording starts the server's: %s" % [sent])
+	var _s := near.stop_recording()
+	for i in 10:
+		await get_tree().process_frame
+	var mine := near.last_saved_path()
+	var theirs := mine.get_base_dir().path_join("server-" + mine.get_file())
+	_check(not far.is_recording() and got.size() == 1 and got[0].ok and got[0].value == theirs and FileAccess.file_exists(theirs)
+		and FileAccess.file_exists(theirs.get_basename() + ".txt") and not FileAccess.file_exists(far.last_saved_path()),
+		"the server report is moved beside the client's as %s" % theirs.get_file())
+	_check(GSProfilerReport.list(mine.get_base_dir()).size() == 1, "the server report does not count as one of the client's recordings")
+	# Stopped before the server answered the start.
+	var _r2 := near.start_recording(0.0, true)
+	var _s2 := near.stop_recording()
+	for i in 10:
+		await get_tree().process_frame
+	_check(not far.is_recording() and got.size() == 2 and got[1].ok, "a recording stopped at once still stops the server")
+	# Somebody else's server recording is left running.
+	var _own := far.start_recording(0.0, true)
+	var _r3 := near.start_recording(0.0, true)
+	for i in 3:
+		await get_tree().process_frame
+	var _s3 := near.stop_recording()
+	for i in 6:
+		await get_tree().process_frame
+	_check(far.is_recording() and got.size() == 3 and not got[2].ok and sent[-1] != "sv_profiler_stop", "a server recording it did not start keeps running")
+	var _end := far.stop_recording()
+	for n: Node in [link, near, far, console, server]:
+		n.queue_free()
+

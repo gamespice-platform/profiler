@@ -135,12 +135,12 @@ static func write(r: Dictionary, dir: String, keep: int = 20, folded: String = "
 
 
 ## Recordings under [param dir], newest first: [{path, text_path, name, bytes}].
-static func list(dir: String) -> Array[Dictionary]:
+static func list(dir: String, prefix: String = "profile-") -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var d := DirAccess.open(dir)
 	if d == null:
 		return out
-	var names := Array(d.get_files()).filter(func(n: String) -> bool: return n.begins_with("profile-") and n.ends_with(".json"))
+	var names := Array(d.get_files()).filter(func(n: String) -> bool: return n.begins_with(prefix) and n.ends_with(".json"))
 	names.sort()
 	names.reverse()
 	for n: String in names:
@@ -152,8 +152,8 @@ static func list(dir: String) -> Array[Dictionary]:
 
 
 ## Deletes all but the newest [param keep] recordings in [param dir].
-static func prune(dir: String, keep: int) -> void:
-	var all := list(dir)
+static func prune(dir: String, keep: int, prefix: String = "profile-") -> void:
+	var all := list(dir, prefix)
 	for row: Dictionary in all.slice(keep):
 		for p: String in [row.path, row.text_path, row.folded_path]:
 			if FileAccess.file_exists(p):

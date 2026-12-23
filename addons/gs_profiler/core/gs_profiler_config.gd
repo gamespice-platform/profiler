@@ -88,8 +88,9 @@ extends GSConfig
 ## Where recordings are written, a client's and a server's alike: under user://, or an absolute path.
 @export var record_dir: String = "user://profiles"
 
-## Put before every report's file name; [GSProfilerServer] sets "server-", so a server sharing a client's directory never mixes with it. Not a setting.
-var report_prefix: String = ""
+## How report file names start; [GSProfilerServer] sets its own, so a server sharing a client's directory never mixes with it. Not settings.
+var profile_prefix: String = "profile-"
+var perf_prefix: String = "perf-"
 
 ## Recordings kept; the oldest are deleted past this.
 @export var keep_recordings: int = 20

@@ -248,11 +248,11 @@ static func problems(p: Dictionary) -> Array[String]:
 
 
 ## Writes [param p] as [code]perf-<stamp>.json[/code] under [param dir] (made if missing); the value is the path.
-static func write(p: Dictionary, dir: String, prefix: String = "") -> GSResult:
+static func write(p: Dictionary, dir: String, prefix: String = "perf-") -> GSResult:
 	var err := DirAccess.make_dir_recursive_absolute(dir)
 	if err != OK and not DirAccess.dir_exists_absolute(dir):
 		return GSResult.fail(GSError.CODE_IO, "Cannot create %s." % dir)
-	var path := dir.path_join("%sperf-%s-%d.json" % [prefix, Time.get_datetime_string_from_system(true).replace("-", "").replace(":", "").replace("T", ""), Time.get_ticks_msec() % 1000])
+	var path := dir.path_join("%s%s-%d.json" % [prefix, Time.get_datetime_string_from_system(true).replace("-", "").replace(":", "").replace("T", ""), Time.get_ticks_msec() % 1000])
 	var f := FileAccess.open(path, FileAccess.WRITE)
 	if f == null:
 		return GSResult.fail(GSError.CODE_IO, "Cannot write %s." % path)
@@ -290,7 +290,7 @@ static func save(tree: SceneTree, config: GSProfilerConfig, report: Dictionary, 
 	var bad := problems(perf)
 	if not bad.is_empty():
 		GSLog.warn(channel, "perf report is invalid: %s" % ", ".join(bad))
-	var res := write(perf, config.record_dir, config.report_prefix)
+	var res := write(perf, config.record_dir, config.perf_prefix)
 	if not res.ok:
 		GSLog.warn(channel, "perf report not saved: %s" % res.error.message)
 		return ""

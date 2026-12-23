@@ -43,7 +43,8 @@ func install(p: GSProfiler, console: Object = null, server: Object = null, query
 	_query = query if query != null else _service(&"gs_query_source")
 	if _console == null or not _console.has_method(&"add_source"):
 		return GSResult.fail(GSError.CODE_UNSUPPORTED, "No gs-server console to register sv_profiler_* on.")
-	profiler.config.report_prefix = FILE_PREFIX
+	profiler.config.profile_prefix = FILE_PREFIX + "profile-"
+	profiler.config.perf_prefix = FILE_PREFIX + "perf-"
 	if _console.has_method(&"cvar"):
 		for cv: Object in profiler.config.bind_cvars(Callable(_console, &"cvar")):
 			_cvar_names.append(String(cv.get(&"name")))
@@ -75,7 +76,8 @@ func uninstall() -> void:
 	if profiler != null and is_instance_valid(profiler):
 		profiler.sampler = GSProfilerMetrics.memory
 		if profiler.config != null:
-			profiler.config.report_prefix = ""
+			profiler.config.profile_prefix = "profile-"
+			profiler.config.perf_prefix = "perf-"
 	_cvar_names = PackedStringArray()
 	_console = null
 	_server = null

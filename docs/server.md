@@ -13,7 +13,7 @@ var res := GSProfilerServer.new().install(prof)   # finds gs_console, gs_server,
 
 ## Commands
 
-All are registered through `GSConsole.add_source` with the `config` admin flag, the same gate as other `sv_` settings, so they work from the console and over RCON for an admin with that flag and are refused for everyone else. None is a chat command.
+All are registered through `GSConsole.add_source` with the `config` admin flag, the same gate as other `sv_` settings, so they work from the console and over RCON for an admin with that flag and are refused for everyone else. None is a chat command. Setting a `profiler_*` cvar needs the `cvar` admin flag, as every server cvar does.
 
 | Command | Answers |
 | --- | --- |

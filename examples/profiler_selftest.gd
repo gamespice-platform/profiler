@@ -257,7 +257,7 @@ func _panel() -> void:
 
 
 ## A console line run as [param source] with [param perms]; returns what it replied.
-func _run(console: GSConsole, line: String, source := GSCmdContext.Source.RCON, perms := PackedStringArray(["config"])) -> String:
+func _run(console: GSConsole, line: String, source := GSCmdContext.Source.RCON, perms := PackedStringArray(["config", "cvar"])) -> String:
 	var out := PackedStringArray()
 	var ctx := GSCmdContext.new()
 	ctx.source = source

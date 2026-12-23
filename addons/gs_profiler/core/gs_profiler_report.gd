@@ -114,12 +114,12 @@ static func spike_line(s: Dictionary) -> String:
 
 ## Writes [param r] as <stamp>.json and <stamp>.txt, and [param folded] as <stamp>.folded when given,
 ## under [param dir] and keeps the newest [param keep]. The value is the JSON path.
-static func write(r: Dictionary, dir: String, keep: int = 20, folded: String = "") -> GSResult:
+static func write(r: Dictionary, dir: String, keep: int = 20, folded: String = "", prefix: String = "profile-") -> GSResult:
 	var made := GSPaths.ensure_dir(dir)
 	if not made.ok:
 		return made.wrap("profiler: cannot make %s" % dir)
 	var stamp := Time.get_datetime_string_from_system(false, true).replace(":", "").replace(" ", "-").replace("-", "")
-	var base := dir.path_join("profile-%s-%03d" % [stamp, Time.get_ticks_msec() % 1000])
+	var base := dir.path_join("%s%s-%03d" % [prefix, stamp, Time.get_ticks_msec() % 1000])
 	var j := GSPaths.write_json(base + ".json", r)
 	if not j.ok:
 		return j.wrap("profiler: cannot write the report")
@@ -130,7 +130,7 @@ static func write(r: Dictionary, dir: String, keep: int = 20, folded: String = "
 		var f := GSPaths.write_text(base + ".folded", folded)
 		if not f.ok:
 			return f.wrap("profiler: cannot write the folded stacks")
-	prune(dir, keep)
+	prune(dir, keep, prefix)
 	return GSResult.success(base + ".json")
 
 

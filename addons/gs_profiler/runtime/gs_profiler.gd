@@ -236,7 +236,7 @@ func stop_recording() -> GSResult:
 	var report := build_report()
 	_force_render = false
 	var res := GSProfilerReport.write(report, config.record_dir, config.keep_recordings,
-		_session.folded() if _session != null else "")
+		_session.folded() if _session != null else "", config.report_prefix + "profile-")
 	if config.perf_report and res.ok:
 		var opts := _perf_opts.duplicate()
 		if _gpu != null:
@@ -497,7 +497,7 @@ func _start_deep(seconds: float) -> Dictionary:
 		return {}
 	var dir := ProjectSettings.globalize_path(config.record_dir)
 	var made := GSPaths.ensure_dir(config.record_dir)
-	var file := dir.path_join("perf-%d.data" % Time.get_unix_time_from_system())
+	var file := dir.path_join("%sperf-%d.data" % [config.report_prefix, Time.get_unix_time_from_system()])
 	var res := GSProfilerDeep.start(seconds, file) if made.ok else made
 	if not res.ok:
 		GSLog.warn(CHANNEL, "deep mode off: %s" % res.error.message)
@@ -509,7 +509,7 @@ func _start_deep(seconds: float) -> Dictionary:
 
 ## Recordings already written, newest first, at most [param n].
 func recent_recordings(n: int = 8) -> Array[Dictionary]:
-	return GSProfilerReport.list(config.record_dir).slice(0, n)
+	return GSProfilerReport.list(config.record_dir, config.report_prefix + "profile-").slice(0, n)
 
 
 ## The [param n] costliest systems, smoothed: [{system, ms}]; engine phases fill in when no system reports.

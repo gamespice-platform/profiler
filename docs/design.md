@@ -43,7 +43,7 @@ Exported defaults < JSON file (`config_file`) < environment (`GS_PROFILER_*`) < 
 | `profiler_period_min_spikes` | 4 | Spikes needed before a beat is named. |
 | `profiler_warn_every_s` | 5 | Throttle per cause for the WARN line. |
 | `profiler_record_seconds` | 30 | Default recording length. |
-| `profiler_record_dir` | user://profiles | Where reports go: under `user://` or an absolute path. On a server left at the default, `<log_directory>/profiles`. |
+| `profiler_record_dir` | user://profiles | Where reports go, client and server alike: under `user://` or an absolute path. A server's files are named `server-*`. |
 | `profiler_keep_recordings` | 20 | Older reports are deleted. |
 | `profiler_sample_hz` | 1 | Metric samples per second written into a recording's `samples` (memory and counts; on a server also bytes, players and bots); 0 takes none. Every frame is recorded regardless. |
 | `profiler_trace` | 1 | While recording, time each `GSFrameCost` span so the report has a call tree. |

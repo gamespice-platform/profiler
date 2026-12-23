@@ -18,7 +18,7 @@ All are registered through `GSConsole.add_source` with the `config` admin flag, 
 | Command | Answers |
 | --- | --- |
 | `sv_profiler_record [seconds\|open]` | Starts a recording (default `profiler_record_seconds`); it stops itself when the time is up. `open` records until `sv_profiler_stop`. The reply names the directory, the stop reply names the file. |
-| `sv_profiler_stop` | Stops it and writes `profile-<stamp>.json` and `.txt`, the same format as a client's. Replies with the absolute path. |
+| `sv_profiler_stop` | Stops it and writes `server-profile-<stamp>.json` and `.txt`, the same format as a client's. Replies with the absolute path. |
 | `sv_profiler_status` | Watching, recording, elapsed, spikes, smoothed frame ms, the repeating beat, the directory and the last saved report. |
 | `sv_profiler_frame` | FPS, frame, process and physics ms from the engine monitors, and the smoothed physics, script, render and wait phases. |
 | `sv_profiler_hitches` | Spikes per cause, worst first, with the beat each repeats on. Empty until `profiler_enabled 1` or a recording. |
@@ -33,7 +33,7 @@ Network bytes come from a `GSMeteredPeer` when the peer is one, otherwise from t
 
 Every `profiler_*` setting in [design.md](design.md#configuration) is also a server cvar, so `server.cfg` can set them. The two that matter most on a server:
 
-- `profiler_record_dir`: left at the default, it becomes `<log_directory>/profiles` (gs-server's `log_directory`, `user://logs` unless configured), so recordings sit beside the logs. An absolute path is accepted.
+- `profiler_record_dir`: `user://profiles` unless set, the same as a client's; an absolute path is accepted. Everything a server writes is named `server-*` (`server-profile-<stamp>.json`, `server-perf-<stamp>.json`), so a solo server shares the client's directory and each keeps its own `profiler_keep_recordings`.
 - `profiler_sample_hz`: metric samples per second in a recording's `samples`. On a server each sample has memory and counts, bytes in and out, players and bots.
 
 ## Remote reading
@@ -42,7 +42,7 @@ Over RCON every command above works as on the console. For a query client, `prof
 
 ## Tested
 
-`examples/profiler_selftest`'s server section installs on a real `GSConsole`, refuses RCON and chat callers without `config`, records and stops over RCON into an absolute log directory, reads every metric command and the JSON line, checks the samples in the report, the query keys with `profiler_query` off and on, and that freeing the profiler removes everything.
+`examples/profiler_selftest`'s server section installs on a real `GSConsole`, refuses RCON and chat callers without `config`, records and stops over RCON into an absolute directory, reads every metric command and the JSON line, checks the samples in the report, the query keys with `profiler_query` off and on, and that freeing the profiler removes everything.
 
 ## A solo listen server
 

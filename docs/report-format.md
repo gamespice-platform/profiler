@@ -1,6 +1,6 @@
 # Report format
 
-A recording writes three files next to each other in `profiler_record_dir`: `profile-<stamp>.json`, `profile-<stamp>.txt` and `profile-<stamp>.folded`. The JSON is the contract; the text is for people and its section headings stay stable for tools that grep it. Keys are only ever added; a key that changes meaning bumps `version`.
+A recording writes three files next to each other in `profiler_record_dir`: `profile-<stamp>.json`, `profile-<stamp>.txt` and `profile-<stamp>.folded` (a server's are `server-profile-<stamp>.*`). The JSON is the contract; the text is for people and its section headings stay stable for tools that grep it. Keys are only ever added; a key that changes meaning bumps `version`.
 
 ## Version 1 keys (unchanged)
 

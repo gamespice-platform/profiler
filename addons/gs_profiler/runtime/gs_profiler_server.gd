@@ -7,6 +7,8 @@ extends Node
 
 const CHANNEL := "gs.profiler.server"
 const PERMISSION := "config"
+## Before each file name a server writes, so its reports share the client's directory without mixing.
+const FILE_PREFIX := "server-"
 const COMMANDS := {
 	"sv_profiler_record": "Record frames for N seconds (default profiler_record_seconds), or 'open' until sv_profiler_stop, to the server's profile directory.",
 	"sv_profiler_stop": "Stop the recording and write the JSON and text report.",
@@ -26,11 +28,10 @@ var _server: Object = null
 var _query: Object = null
 var _cvar_names := PackedStringArray()
 var _net := GSProfilerMetrics.new()
-var _record_dir_was := ""
 
 
 ## Registers the commands and cvars on [param console] and a query provider on [param query]; null ones are found in [GSRegistry].
-## A default record directory moves under the server's log directory, so recordings land beside its logs.
+## Reports go to the profiler's one record directory, named `server-*`.
 func install(p: GSProfiler, console: Object = null, server: Object = null, query: Object = null) -> GSResult:
 	if p == null or p.config == null:
 		return GSResult.fail(GSError.CODE_INVALID, "GSProfilerServer needs a profiler with a config.")
@@ -42,7 +43,7 @@ func install(p: GSProfiler, console: Object = null, server: Object = null, query
 	_query = query if query != null else _service(&"gs_query_source")
 	if _console == null or not _console.has_method(&"add_source"):
 		return GSResult.fail(GSError.CODE_UNSUPPORTED, "No gs-server console to register sv_profiler_* on.")
-	_move_record_dir()
+	profiler.config.report_prefix = FILE_PREFIX
 	if _console.has_method(&"cvar"):
 		for cv: Object in profiler.config.bind_cvars(Callable(_console, &"cvar")):
 			_cvar_names.append(String(cv.get(&"name")))
@@ -73,8 +74,8 @@ func uninstall() -> void:
 		_query.call(&"remove_provider", self)
 	if profiler != null and is_instance_valid(profiler):
 		profiler.sampler = GSProfilerMetrics.memory
-		if _record_dir_was != "":
-			profiler.config.record_dir = _record_dir_was
+		if profiler.config != null:
+			profiler.config.report_prefix = ""
 	_cvar_names = PackedStringArray()
 	_console = null
 	_server = null
@@ -205,19 +206,6 @@ func _contribute(snapshot: Object) -> void:
 	var m := GSProfilerMetrics.memory()
 	snapshot.call(&"contribute_game", {"profiler_ms": snappedf(s.ms, 0.1), "profiler_spikes": s.spikes,
 		"profiler_period": s.period, "profiler_static_mb": snappedf(m.static_mb, 0.1), "profiler_nodes": m.nodes})
-
-
-func _move_record_dir() -> void:
-	if profiler.config.record_dir != GSProfilerConfig.new().record_dir or _server == null:
-		return
-	var cfg: Variant = _server.get(&"config")
-	if not (cfg is Object) or cfg == null:
-		return
-	var logs := String((cfg as Object).get(&"log_directory"))
-	if logs == "":
-		return
-	_record_dir_was = profiler.config.record_dir
-	profiler.config.record_dir = logs.path_join("profiles")
 
 
 func _peer() -> MultiplayerPeer:

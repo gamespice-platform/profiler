@@ -70,7 +70,7 @@ Every report starts with a `context` (OS, CPU, GPU, Godot build, window, tick ra
 
 ## Dedicated server
 
-`GSProfilerServer.new().install(prof)` adds admin-only commands to gs-server's console and RCON: `sv_profiler_record`, `sv_profiler_stop`, `sv_profiler_status`, and metric commands (frame, hitches, systems, memory, net, or all as one JSON line). Recordings go to `<log_directory>/profiles`.
+`GSProfilerServer.new().install(prof)` adds admin-only commands to gs-server's console and RCON: `sv_profiler_record`, `sv_profiler_stop`, `sv_profiler_status`, and metric commands (frame, hitches, systems, memory, net, or all as one JSON line). Recordings go to `profiler_record_dir` (`user://profiles`, as on a client) as `server-*` files.
 
 ## Docs
 

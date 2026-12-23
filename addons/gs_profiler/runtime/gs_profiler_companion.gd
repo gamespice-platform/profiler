@@ -9,7 +9,7 @@ extends Node
 signal collected(result: GSResult)
 
 const CHANNEL := "profiler.companion"
-const PREFIX := "server-"
+const PREFIX := GSProfilerServer.FILE_PREFIX
 
 var profiler: GSProfiler = null
 ## `func(line: String) -> GSResult`, may be a coroutine: runs one console line on the server, the value is its reply text.

@@ -85,8 +85,11 @@ extends GSConfig
 ## Seconds a recording runs when none is given.
 @export var record_seconds: float = 30.0
 
-## Where recordings are written: under user://, or an absolute path (a dedicated server's log directory).
+## Where recordings are written, a client's and a server's alike: under user://, or an absolute path.
 @export var record_dir: String = "user://profiles"
+
+## Put before every report's file name; [GSProfilerServer] sets "server-", so a server sharing a client's directory never mixes with it. Not a setting.
+var report_prefix: String = ""
 
 ## Recordings kept; the oldest are deleted past this.
 @export var keep_recordings: int = 20

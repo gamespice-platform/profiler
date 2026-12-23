@@ -4,7 +4,7 @@ extends Node
 ## the console commands, the menu panel's Record then Stop writing a file, and sv_profiler_* on a real GameSpice Server console. Exits non-zero on any failure.
 
 const SECTIONS := 8
-const CHECKS := 73
+const CHECKS := 81
 const DIR := "user://profiler_selftest"
 
 var _checks := 0
@@ -271,8 +271,8 @@ func _server() -> void:
 	var console := GSConsole.new()
 	add_child(console)
 	var server := FakeServer.new()
-	var logs := ProjectSettings.globalize_path(DIR).path_join("logs")
-	server.config.log_directory = logs
+	var dir := ProjectSettings.globalize_path(DIR).path_join("one_dir")
+	server.config.log_directory = ProjectSettings.globalize_path(DIR).path_join("logs")
 	add_child(server)
 	var prof := GSProfiler.new()
 	prof.config = GSProfilerConfig.new()
@@ -283,14 +283,18 @@ func _server() -> void:
 	_check(res.ok and ctl.get_parent() == prof, "installs on a gs-server console under the profiler: %s" % [res.error.message if not res.ok else ""])
 	_check(ctl.names().size() == 9 and Array(ctl.names()).all(func(n: String) -> bool: return console.has_name(n)), "every sv_profiler_* command is registered")
 	_check(console.find_cvar("profiler_record_dir") != null and console.find_cvar("profiler_sample_hz") != null, "profiler_record_dir and profiler_sample_hz are server cvars")
-	_check(prof.config.record_dir == logs.path_join("profiles"), "recordings go under the server's log directory: %s" % prof.config.record_dir)
+	_check(prof.config.record_dir == GSProfilerConfig.new().record_dir, "a server records where a client does, not under its logs: %s" % prof.config.record_dir)
+	var _d := _run(console, "profiler_record_dir %s" % dir)
+	prof.config.keep_recordings = 1
+	prof.config.perf_report = true
+	var client := GSProfilerReport.write({}, dir, 1)
 	var refused := _run(console, "sv_profiler_record 1", GSCmdContext.Source.RCON, PackedStringArray())
 	_check(not prof.is_recording() and refused.contains("permission"), "RCON without the config flag is refused: %s" % refused)
 	_check(not _run(console, "sv_profiler_status", GSCmdContext.Source.CHAT, PackedStringArray()).contains("recording"), "a player in chat cannot read it either")
 	var _hz := _run(console, "profiler_sample_hz 20")
 	_check(is_equal_approx(prof.config.sample_hz, 20.0), "profiler_sample_hz set over RCON reaches the config")
 	var started := _run(console, "sv_profiler_record 30")
-	_check(prof.is_recording() and started.contains(logs), "sv_profiler_record over RCON starts a recording: %s" % started)
+	_check(prof.is_recording() and started.contains(dir), "sv_profiler_record over RCON starts a recording: %s" % started)
 	for i in 30:
 		await get_tree().process_frame
 	var st := Array(_run(console, "sv_profiler_status").split("\n"))
@@ -305,7 +309,10 @@ func _server() -> void:
 		"frame, memory, net, hitches and systems each answer")
 	var stopped := _run(console, "sv_profiler_stop", GSCmdContext.Source.CONSOLE, PackedStringArray(["root"]))
 	var path := prof.last_saved_path()
-	_check(not prof.is_recording() and path.begins_with(logs) and FileAccess.file_exists(path) and stopped.contains("Saved to"), "sv_profiler_stop writes into the log directory: %s" % stopped)
+	_check(not prof.is_recording() and path.begins_with(dir) and FileAccess.file_exists(path) and stopped.contains("Saved to"), "sv_profiler_stop writes into profiler_record_dir: %s" % stopped)
+	_check(Array(DirAccess.get_files_at(dir)).filter(func(n: String) -> bool: return not n.begins_with("server-")) == [String(client.value).get_file(), String(client.value).get_file().get_basename() + ".txt"],
+		"every file a server writes is server-*, and pruning leaves the client's: %s" % [DirAccess.get_files_at(dir)])
+	_check(prof.last_perf_path().get_file().begins_with("server-perf-") and prof.recent_recordings().size() == 1, "its perf report too, and its recent recordings are its own")
 	var rep: Dictionary = (GSPaths.read_json(path) as GSResult).value if path != "" else {}
 	var samples: Array = rep.get("samples", [])
 	_check(samples.size() >= 2 and samples[0].has("players") and samples[0].has("nodes"), "the report carries server samples: %d" % samples.size())
@@ -347,10 +354,12 @@ func _companion() -> void:
 	add_child(console)
 	var server := FakeServer.new()
 	var root := ProjectSettings.globalize_path(DIR).path_join("companion")
-	server.config.log_directory = root.path_join("server")
+	server.config.log_directory = root.path_join("server_logs")
 	add_child(server)
 	var far := GSProfiler.new()
 	far.config = GSProfilerConfig.new()
+	# One directory for both, as a solo server on its client's user://.
+	far.config.record_dir = root.path_join("client")
 	far.register_as_service = false
 	add_child(far)
 	var _installed := GSProfilerServer.new().install(far, console, server, server.query_source)

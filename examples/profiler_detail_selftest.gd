@@ -4,8 +4,8 @@ extends Node
 ## the script function table, the node census, the noise-floor diff, and a live recording with them all on
 ## next to one with them off (the default report gains only growth).
 
-const SECTIONS := 9
-const CHECKS := 49
+const SECTIONS := 10
+const CHECKS := 52
 const DIR := "user://profiler_detail_selftest"
 const SCRIPT_TABLE := """ACCUMULATED: total: 0.191661
 0:res://bots/brain.gd::21::think
@@ -29,6 +29,7 @@ func _ready() -> void:
 	_scripts()
 	_compare()
 	_native_calls()
+	_native_lanes()
 	_texture_census()
 	_object_census()
 	await _live()
@@ -172,6 +173,21 @@ func _native_calls() -> void:
 	var got := GSProfilerNativeCalls.end(1)
 	_check(on == GSProfilerNativeCalls.available() and not GSProfilerNativeCalls.running() and got.size() <= 1,
 		"without the gs_sim library the counter does nothing; with it, end stops it and keeps the top rows")
+	_sections += 1
+
+
+func _native_lanes() -> void:
+	var lanes := GSProfilerCounts.Lanes
+	var totals := {"lane": "selftest", "native": 10, "script": 5, "usec": 100, "why": ["selftest_switch 0"]}
+	lanes.add_source("selftest", func() -> Array: return [totals.duplicate()])
+	lanes.begin()
+	totals.merge({"native": 16, "script": 7, "usec": 2100}, true)
+	var split: Dictionary = lanes.end()
+	lanes.remove_source("selftest")
+	var row: Dictionary = split.lanes[0]
+	_check(row.native == 6 and row.script == 2 and is_equal_approx(row.native_ms, 2.0), "a lane reports what it did since begin, not its totals")
+	_check(split.fell_back == ["selftest: 2 of 8 calls in script: selftest_switch 0"], "a lane that ran in script is listed with its reason")
+	_check("\n".join(lanes.lines(split)).contains("Fell back to script:\n  selftest: 2 of 8"), "the text section lists it too")
 	_sections += 1
 
 

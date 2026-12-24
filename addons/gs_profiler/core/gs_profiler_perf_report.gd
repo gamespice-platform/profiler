@@ -78,6 +78,8 @@ static func build(r: Dictionary, opts: Dictionary) -> Dictionary:
 	var counts: Dictionary = r.get("engine", {}).get("counts", {})
 	if not counts.is_empty():
 		out["counters"] = counts
+	if not (r.get("native_split", {}) as Dictionary).is_empty():
+		out["native_split"] = r.native_split
 	if opts.has("loading") and not (opts.loading as Array).is_empty():
 		out["loading"] = opts.loading
 	if opts.has("baseline"):

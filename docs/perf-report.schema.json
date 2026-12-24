@@ -286,6 +286,17 @@
       }
     },
 
+    "native_split": {
+      "type": "object",
+      "description": "What ran in native code and what in script, per lane, with the reasons for a fallback (docs/report-format.md).",
+      "properties": {
+        "library": { "type": "boolean" },
+        "ticks": { "type": "integer" },
+        "lanes": { "type": "array", "items": { "type": "object" } },
+        "fell_back": { "type": "array", "items": { "type": "string" } },
+        "native_calls": { "type": "array", "items": { "type": "object" } }
+      }
+    },
     "truncated": { "type": "object", "additionalProperties": { "type": "integer" }, "description": "list name -> how many rows were cut by profiler_perf_top (absent when nothing was cut)." },
     "overhead_ms_per_frame": { "type": "number", "description": "The profiler's own cost while capturing." },
     "notes": { "type": "array", "items": { "type": "string" }, "description": "Sections that could not be collected on this platform/build, each with the reason. A missing section is explained here, never silent." }

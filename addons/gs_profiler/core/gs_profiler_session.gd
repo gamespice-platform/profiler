@@ -198,6 +198,7 @@ func to_report(min_tree_ms: float = 0.001) -> Dictionary:
 		wall_s += v / 1000.0
 	var dropped := maxi(int(round(wall_s * Engine.physics_ticks_per_second)) - _ticks, 0)
 	var out := {
+		"native_split": GSProfilerCounts.Lanes.last(),
 		"frame_stats": stats,
 		"tree": tree.rows(min_tree_ms),
 		"worst_frames": _worst,

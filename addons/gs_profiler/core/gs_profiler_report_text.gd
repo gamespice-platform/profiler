@@ -26,6 +26,8 @@ static func lines(r: Dictionary, top: int = 20) -> PackedStringArray:
 	out.append_array(_growth(r))
 	out.append_array(_groups(r))
 	out.append_array(_engine(r))
+	if r.has("native_split"):
+		out.append_array(GSProfilerCounts.Lanes.lines(r["native_split"]))
 	out.append_array(GSProfilerSuspects.function_lines(r))
 	out.append_array(_tree(r))
 	out.append_array(_scripts(r, top))

@@ -52,6 +52,7 @@ var _all_period := GSProfilerPeriod.new()
 var _last_warn := {}
 var _suppressed := {}
 var _avg_systems := {}
+var _faded: Array[Variant] = []
 var _avg_phases := {"physics": 0.0, "script": 0.0, "render": 0.0, "wait": 0.0}
 var _avg_ms := 0.0
 var _spikes_seen := 0
@@ -715,11 +716,16 @@ func _on_frame(rec: Dictionary) -> void:
 	for p: String in _avg_phases:
 		_avg_phases[p] = lerpf(_avg_phases[p], float(rec.get(p, 0.0)), k)
 	var systems: Dictionary = rec.get("systems", {})
-	for s: Variant in _avg_systems.keys():
+	# Writing a key that is there is safe while iterating; erasing is not, so the faded ones wait.
+	_faded.clear()
+	for s: Variant in _avg_systems:
 		if not systems.has(s):
-			_avg_systems[s] = _avg_systems[s] * (1.0 - k)
-			if _avg_systems[s] < 0.005:
-				_avg_systems.erase(s)
+			var left: float = _avg_systems[s] * (1.0 - k)
+			_avg_systems[s] = left
+			if left < 0.005:
+				_faded.append(s)
+	for s: Variant in _faded:
+		var _e := _avg_systems.erase(s)
 	for s: Variant in systems:
 		_avg_systems[s] = lerpf(_avg_systems.get(s, 0.0), float(systems[s].ms), k)
 	if _recording:
@@ -728,7 +734,9 @@ func _on_frame(rec: Dictionary) -> void:
 		for p: String in _rec_phases:
 			_rec_phases[p] += float(rec.get(p, 0.0))
 		for s: Variant in systems:
-			var row: Dictionary = _rec_systems.get(s, {"ms": 0.0, "calls": 0, "worst_ms": 0.0, "what": ""})
+			if not _rec_systems.has(s):
+				_rec_systems[s] = {"ms": 0.0, "calls": 0, "worst_ms": 0.0, "what": ""}
+			var row: Dictionary = _rec_systems[s]
 			var r: Dictionary = systems[s]
 			row.ms += float(r.ms)
 			row.calls += int(r.calls)
@@ -736,7 +744,6 @@ func _on_frame(rec: Dictionary) -> void:
 				row.worst_ms = r.worst_ms
 				if String(r.get("what", "")) != "":
 					row.what = r.what
-			_rec_systems[s] = row
 	if _recording and config.sample_hz > 0.0 and sampler.is_valid() and Time.get_ticks_usec() >= _next_sample_usec:
 		_next_sample_usec = Time.get_ticks_usec() + int(1.0e6 / config.sample_hz)
 		var row: Variant = sampler.call()

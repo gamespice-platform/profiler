@@ -22,11 +22,15 @@ var parents := PackedInt32Array()
 var incl_us := PackedInt64Array()
 var excl_us := PackedInt64Array()
 var calls := PackedInt64Array()
-var present := PackedInt32Array()
+var present := PackedInt64Array()
 var max_us := PackedInt64Array()
 ## Per node, its inclusive ms in each frame it ran in (frames it missed count as 0 in the percentiles).
 var samples: Array[Array] = []
 
+## gs-sim's GSSimFrameTree, which does [method add_frame]'s work when the library has it. The sums above are then
+## copied from it when a report is read ([method _pull]); [member samples] stays empty.
+var _native: Object = ClassDB.instantiate(&"GSSimFrameTree") if ClassDB.class_exists(&"GSSimFrameTree") else null
+var _stale := false
 var _child := {}
 var _span_names: Array = []
 ## One frame's incl, excl and calls by node id, and the ids touched in order: dense scratch reset after each
@@ -45,8 +49,10 @@ func add_frame(rec: Dictionary, ticks: PackedInt64Array) -> PackedInt64Array:
 		return PackedInt64Array()
 	var ev: Dictionary = rec.get("events", {})
 	_span_names = ev.get("names", _span_names)
-	var roots := _roots(w, ticks)
 	var events: PackedInt64Array = ev.get("events", PackedInt64Array())
+	if _native != null:
+		return _add_native(w, events, ticks)
+	var roots := _roots(w, ticks)
 	var ns := PackedInt64Array()
 	var ne := PackedInt64Array()
 	var nk := PackedInt32Array()
@@ -80,6 +86,32 @@ func add_frame(rec: Dictionary, ticks: PackedInt64Array) -> PackedInt64Array:
 			stack.resize(stack.size() - 1)
 		var _p := stack.append(i)
 	return _sum(ns, ne, nk, parent)
+
+
+func _add_native(w: PackedInt64Array, events: PackedInt64Array, ticks: PackedInt64Array) -> PackedInt64Array:
+	var flat: PackedInt64Array = _native.call(&"add_frame", w, events, ticks)  # perf-lint: allow dynamic_call gs-sim by name, once a recorded frame
+	if flat.is_empty():
+		return flat
+	frames += 1
+	_stale = true
+	var known := paths.size()
+	if int(_native.call(&"size")) > known:  # perf-lint: allow dynamic_call once a recorded frame
+		var links: PackedInt64Array = _native.call(&"links", known)  # perf-lint: allow dynamic_call only when a new path appears
+		for i in range(0, links.size(), 2):
+			_name_node(links[i], links[i + 1])
+	return flat
+
+
+## Copies the native sums into the public arrays, if frames were added since the last time.
+func _pull() -> void:
+	if not _stale:
+		return
+	_stale = false
+	incl_us = _native.call(&"totals", 0)  # perf-lint: allow dynamic_call when a report is read
+	excl_us = _native.call(&"totals", 1)  # perf-lint: allow dynamic_call when a report is read
+	calls = _native.call(&"totals", 2)  # perf-lint: allow dynamic_call when a report is read
+	max_us = _native.call(&"totals", 3)  # perf-lint: allow dynamic_call when a report is read
+	present = _native.call(&"totals", 4)  # perf-lint: allow dynamic_call when a report is read
 
 
 ## Frame, process, render, wait, physics and per-tick scripts/step intervals as start, end, key, in end order.
@@ -170,9 +202,7 @@ func _pid(ppid: int, key: int) -> int:
 		return id
 	id = paths.size()
 	_child[k] = id
-	var name := ROOTS[key] if key < OFFSET else String(_span_names[key - OFFSET]) if key - OFFSET < _span_names.size() else "?"
-	var _a := paths.append(name if ppid < 0 else paths[ppid] + ";" + name)
-	var _b := parents.append(ppid)
+	_name_node(ppid, key)
 	var _c := incl_us.append(0)
 	_c = excl_us.append(0)
 	_c = calls.append(0)
@@ -182,11 +212,22 @@ func _pid(ppid: int, key: int) -> int:
 	return id
 
 
+func _name_node(ppid: int, key: int) -> void:
+	var name := ROOTS[key] if key < OFFSET else String(_span_names[key - OFFSET]) if key - OFFSET < _span_names.size() else "?"
+	var _a := paths.append(name if ppid < 0 else paths[ppid] + ";" + name)  # perf-lint: allow string_build once a new path
+	var _b := parents.append(ppid)
+
+
 ## The [param p]th percentile (0..1) of node [param id]'s per-frame inclusive ms over every frame.
 func percentile(id: int, p: float) -> float:
+	var idx := clampi(int(p * (frames - 1)), 0, maxi(frames - 1, 0))
+	if _native != null:
+		var us: PackedInt64Array = _native.call(&"samples_of", id)  # perf-lint: allow dynamic_call when a report is read
+		us.sort()
+		var missed := frames - us.size()
+		return 0.0 if idx < missed or us.is_empty() else us[mini(idx - missed, us.size() - 1)] / 1000.0
 	var s: Array = samples[id].duplicate()
 	s.sort()
-	var idx := clampi(int(p * (frames - 1)), 0, maxi(frames - 1, 0))
 	var zeros := frames - s.size()
 	return 0.0 if idx < zeros or s.is_empty() else float(s[mini(idx - zeros, s.size() - 1)])
 
@@ -197,6 +238,7 @@ func rows(min_ms: float = 0.0) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	if frames == 0 or paths.is_empty():
 		return out
+	_pull()
 	var kids := {}
 	for id in paths.size():
 		if parents[id] >= 0:
@@ -232,6 +274,7 @@ func frame_rows(flat: PackedInt64Array) -> Array[Dictionary]:
 ## Folded stacks: "frame;physics;scripts;fc.physics 12345" per node, its exclusive microseconds over the recording.
 ## flamegraph.pl, speedscope and inferno read it as it is.
 func folded() -> String:
+	_pull()
 	var lines := PackedStringArray()
 	for id in paths.size():
 		if excl_us[id] > 0:
@@ -241,6 +284,7 @@ func folded() -> String:
 
 ## Queries seen in the tree by caller: {caller: {kind: {ms, calls}}}, the caller being the span a q.<kind> ran in.
 func traced_queries() -> Dictionary:
+	_pull()
 	var out := {}
 	for id in paths.size():
 		var leaf := paths[id].get_slice(";", paths[id].count(";"))

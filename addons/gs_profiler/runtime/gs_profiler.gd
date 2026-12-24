@@ -51,8 +51,7 @@ var _periods := {}
 var _all_period := GSProfilerPeriod.new()
 var _last_warn := {}
 var _suppressed := {}
-var _avg_systems := {}
-var _faded: Array[Variant] = []
+var _averages := preload("../core/gs_profiler_averages.gd").new()
 var _avg_phases := {"physics": 0.0, "script": 0.0, "render": 0.0, "wait": 0.0}
 var _avg_ms := 0.0
 var _spikes_seen := 0
@@ -516,8 +515,8 @@ func recent_recordings(n: int = 8) -> Array[Dictionary]:
 ## The [param n] costliest systems, smoothed: [{system, ms}]; engine phases fill in when no system reports.
 func top_costs(n: int = 6) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
-	for s: Variant in _avg_systems:
-		out.append({"system": String(s), "ms": _avg_systems[s]})
+	for s: Variant in _averages.by_system:
+		out.append({"system": String(s), "ms": _averages.by_system[s]})
 	for p: String in _avg_phases:
 		out.append({"system": "engine." + p, "ms": _avg_phases[p]})
 	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.ms > b.ms)
@@ -716,18 +715,7 @@ func _on_frame(rec: Dictionary) -> void:
 	for p: String in _avg_phases:
 		_avg_phases[p] = lerpf(_avg_phases[p], float(rec.get(p, 0.0)), k)
 	var systems: Dictionary = rec.get("systems", {})
-	# Writing a key that is there is safe while iterating; erasing is not, so the faded ones wait.
-	_faded.clear()
-	for s: Variant in _avg_systems:
-		if not systems.has(s):
-			var left: float = _avg_systems[s] * (1.0 - k)
-			_avg_systems[s] = left
-			if left < 0.005:
-				_faded.append(s)
-	for s: Variant in _faded:
-		var _e := _avg_systems.erase(s)
-	for s: Variant in systems:
-		_avg_systems[s] = lerpf(_avg_systems.get(s, 0.0), float(systems[s].ms), k)
+	_averages.step(systems, k)
 	if _recording:
 		_rec_frames.append(ms)
 		frame_recorded.emit(rec)

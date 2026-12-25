@@ -4,6 +4,9 @@ extends RefCounted
 ## GDScript function times for a recording: total and self time and calls per function, from the engine's script profiler, which runs only under the local debugger (start the game with -d) of a debug build.
 ## A release export cannot: the engine compiles the per-function timing out (`GDScriptLanguage::profiling_*` are `#ifdef DEBUG_ENABLED`), so its table is empty.
 ## The table arrives as printed lines, which a [Logger] catches and [method parse] reads.
+## The debugger also prints every function once a second while it profiles, which freezes a game behind a Windows console, so printing is off
+## ([member Engine.print_to_stdout]) from start to stop: [code]print()[/code] lines of that window are not in the log either; errors still are.
+## The final table has to be printed once, or the [Logger] would not get it: send stdout to a file to keep that one off the console.
 
 const CHANNEL := "gs.profiler"
 const HEADER := "ACCUMULATED"
@@ -31,6 +34,8 @@ class Catcher extends Logger:
 
 var _catcher: Catcher = null
 var _started_usec := 0
+## [member Engine.print_to_stdout] before [method start].
+var _printed := true
 
 
 ## Why this process cannot time GDScript functions; "" when it can.
@@ -54,6 +59,8 @@ func start() -> GSResult:
 	EngineDebugger.profiler_enable(&"scripts", true)
 	_started_usec = Time.get_ticks_usec()
 	GSLog.debug(CHANNEL, "script profiler on")
+	_printed = Engine.print_to_stdout
+	Engine.print_to_stdout = false
 	return GSResult.success(true)
 
 
@@ -66,8 +73,10 @@ func is_running() -> bool:
 func stop(top: int, frames: int, buckets: Array[Dictionary] = []) -> Dictionary:
 	if _catcher == null:
 		return {}
+	Engine.print_to_stdout = true  # a print that is off reaches no Logger
 	EngineDebugger.profiler_enable(&"scripts", false)
 	OS.remove_logger(_catcher)
+	Engine.print_to_stdout = _printed
 	var lines := _catcher.lines
 	_catcher = null
 	var rows := parse(lines)

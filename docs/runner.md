@@ -30,4 +30,17 @@ The scene is added beside the runner and made `current_scene` by hand; `change_s
 
 Headless, `gpu` is empty and `resolution` is `0x0`: frame times there measure scripts and physics only. Render cost needs a real GPU (the GPU boxes, through a game's `gpu.sh`).
 
+## Hot-path capture
+
+```
+python3 addons/gs_profiler/tools/hotpath_capture.py --all            # or repo names, or worktree paths
+python3 addons/gs_profiler/tools/hotpath_capture.py game-zombie-zone --client
+```
+
+One short server scene per game through `hv ... scene -d` (`--parallel`, default 3; offloads to PH), reusing a `<repo>-perfcap` worktree of origin/main. Writes `report.txt` (per game: addons vs game, GDScript vs Rust-with-script-rows, native calls; then the ranked port list), `port.tsv` and per-game JSON and logs under `~/logs/perf/capture/<stamp>/`. The preset is the game's `tools/perf.sh` exports, plus optional `HOTPATH_BOTS` (32), `HOTPATH_MAP`, `HOTPATH_WARMUP` (20), `HOTPATH_SECONDS` (15), `HOTPATH_ARGS` (extra scene arguments; the scene must outlast warmup plus window) `HOTPATH_TICK_FN` (`res://script.gd::func` whose calls are the game ticks, for a harness that runs several per physics step) and `HOTPATH_RULES` (regex of game-rule scripts, kept off the port list). The runner's `--profile-hotpath` flag prints the raw `HOTPATH {json}` line.
+
+`tools/soak.tscn` and `tools/load_server.tscn` get shared default arguments, and `gs_bot/soak/` counts as harness. A function called fewer than 3 times in the window is one-off work and is not ported or totalled; a window under 30 ticks is marked WEAK and not ranked.
+
+Limits: ms are under the script profiler (read shares), a function's self time includes the native calls it makes, and native methods are counted, not timed. The kind column is read from the source text.
+
 `examples/spiky.tscn` is the CI target: one system costing 30 ms every half second, which the runner must name with its 0.50 s beat.

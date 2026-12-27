@@ -2,7 +2,8 @@ extends Node
 
 ## Headless runner: loads a scene, warms up, records it and prints a `PERF {json}` line and a
 ## `PROFILER {json}` line naming spike causes. Flags: --profile-scene, -warmup, -seconds, -budget;
-## the rest pass through. Exit 0 once the report is written, 1 when it is not, 2 on bad arguments.
+## --profile-hotpath adds a `HOTPATH {json}` line (every GDScript function and native call of the window) for
+## tools/hotpath_capture.py; the rest pass through. Exit 0 once the report is written, 1 when it is not, 2 on bad arguments.
 
 const CHANNEL := "gs.profiler"
 
@@ -21,6 +22,9 @@ var _bots := -1
 var _role := ""
 ## --profile-script-top N: the N costliest GDScript functions in the perf report (script.top_functions); needs godot -d.
 var _script_top := 0
+var _hotpath := false
+var _phys_ms := 0.0
+var _phys_samples := 0
 
 
 func _ready() -> void:
@@ -38,6 +42,9 @@ func _ready() -> void:
 			"--profile-role": _role = args[i + 1]
 			"--profile-script-top": _script_top = args[i + 1].to_int()
 	_quit = not ("--profile-stay" in args)
+	_hotpath = "--profile-hotpath" in args
+	if _hotpath:
+		_script_top = 1000000
 	if _scene == "" or not ResourceLoader.exists(_scene):
 		printerr("gs_profiler_run: --profile-scene res://... is required and must exist (got '%s')" % _scene)
 		get_tree().quit(2)
@@ -73,13 +80,30 @@ func _run() -> void:
 	get_tree().current_scene = inst
 	_load_s = (Time.get_ticks_usec() - t0) / 1.0e6
 	GSLog.info(CHANNEL, "runner: %s loaded in %.2f s, warming up %.0f s" % [_scene, _load_s, _warmup])
-	await get_tree().create_timer(_warmup, true, false, true).timeout
+	# By the clock and at least two frames: a SceneTreeTimer set before a long load frame fires at once.
+	var until := Time.get_ticks_msec() + int(_warmup * 1000.0)
+	var frames := 0
+	while Time.get_ticks_msec() < until or frames < 2:
+		await get_tree().process_frame
+		frames += 1
 	var started := _prof.start_recording(_seconds)
 	if not started.ok:
 		printerr("gs_profiler_run: ", started.error.message)
 		get_tree().quit(1)
 		return
+	var tick0 := Engine.get_physics_frames()
+	var usec0 := Time.get_ticks_usec()
+	var counting := false
+	if _hotpath:
+		get_tree().process_frame.connect(_sample_physics)
+		if not GSProfilerNativeCalls.running():
+			counting = GSProfilerNativeCalls.begin()
 	var res: GSResult = await _prof.recording_finished
+	var ticks := Engine.get_physics_frames() - tick0
+	var wall_s := (Time.get_ticks_usec() - usec0) / 1.0e6
+	var native: Array[Dictionary] = []
+	if counting:
+		native = GSProfilerNativeCalls.end(0)
 	if not res.ok:
 		printerr("gs_profiler_run: report not written: ", res.error.message)
 		get_tree().quit(1)
@@ -89,11 +113,42 @@ func _run() -> void:
 	print("PROFILER " + JSON.stringify({"report": ProjectSettings.globalize_path(res.value), "scene": _scene,
 		"budget_ms": _budget, "spikes": r.get("spike_count", 0), "causes": r.get("causes", {}),
 		"systems": (r.get("systems", []) as Array).slice(0, 8)}))
-	_print_perf_report()
-	for line in GSProfilerReport.to_text(r, 10):
-		print(line)
+	if _hotpath:
+		# Nothing else big: with -d the engine drops output past its characters-per-second limit.
+		print("HOTPATH " + JSON.stringify(hotpath_line(r, ticks, wall_s, native, counting)))
+	else:
+		_print_perf_report()
+		for line in GSProfilerReport.to_text(r, 10):
+			print(line)
 	if _quit:
 		get_tree().quit(0)
+
+
+func _sample_physics() -> void:
+	_phys_ms += Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0
+	_phys_samples += 1
+
+
+## The window's raw hot-path numbers: per-frame rows of [param r] plus the physics ticks they cover.
+func hotpath_line(r: Dictionary, ticks: int, wall_s: float, native: Array[Dictionary], counted: bool) -> Dictionary:
+	var sf: Dictionary = r.get("script_functions", {})
+	# Compact, so thousands of functions fit on one line: [function, script index, line, calls, self ms] over the window.
+	var frames: int = r.get("frames", 0)
+	var paths: Array[String] = []
+	var rows: Array = []
+	for f: Dictionary in sf.get("functions", []):
+		if f.calls_per_frame <= 0.0:
+			continue  # thousands of loaded but never called functions would overflow the output
+		var at := paths.find(f.script)
+		if at < 0:
+			at = paths.size()
+			paths.append(f.script)
+		rows.append([f.function, at, f.line, roundi(f.calls_per_frame * frames), snappedf(f.self_ms * frames, 0.001)])
+	return {"frames": frames, "physics_ticks": ticks, "tick_rate": Engine.physics_ticks_per_second, "wall_s": wall_s,
+		"physics_ms": _phys_ms / maxi(_phys_samples, 1), "script_ok": sf.get("ok", false), "script_note": sf.get("note", sf.get("error", "")),
+		"scripts": paths, "rows": rows, "native_counted": counted, "native": native,
+		# 0 means the box ran every script twin: the capture says nothing about the Rust paths.
+		"sim_classes": Array(ClassDB.get_class_list()).filter(func(c: String) -> bool: return c.begins_with("GSSim")).size()}
 
 
 ## The perf budget's numbers from a report: p50/p95/p99, the worst frame as stall_ms, load time, memory and device.

@@ -1,0 +1,15 @@
+# gd-native-strict
+# Baselines only shrink: scripts/<gate> --update lowers or drops entries and refuses to add.
+addons/gs_profiler/core/gs_profiler_lanes.gd::_read::unported_gdscript	11
+addons/gs_profiler/core/gs_profiler_lanes.gd::_since::unported_gdscript	3
+addons/gs_profiler/core/gs_profiler_lanes.gd::_split::unported_gdscript	27
+addons/gs_profiler/core/gs_profiler_lanes.gd::last::unported_gdscript	1
+addons/gs_profiler/core/gs_profiler_object_census.gd::growth::unported_gdscript	38
+addons/gs_profiler/core/gs_profiler_object_census.gd::slope::unported_gdscript	16
+addons/gs_profiler/core/gs_profiler_texture_census.gd::_add_textures::unported_gdscript	26
+addons/gs_profiler/core/gs_profiler_texture_census.gd::format_name::unported_gdscript	4
+addons/gs_profiler/core/gs_profiler_texture_census.gd::is_compressed::unported_gdscript	1
+addons/gs_profiler/core/gs_profiler_texture_census.gd::node_resources::unported_gdscript	14
+addons/gs_profiler/core/gs_profiler_texture_census.gd::snapshot::unported_gdscript	38
+addons/gs_profiler/core/gs_profiler_texture_census.gd::tree_textures::unported_gdscript	9
+addons/gs_profiler/runtime/gs_profiler_companion.gd::link::unported_gdscript	4

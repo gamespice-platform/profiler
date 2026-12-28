@@ -48,11 +48,14 @@ extends GSConfig
 @export var overlay_offset_x: int = 12
 @export var overlay_offset_y: int = 12
 
-## Opacity of everything the overlay draws, 0.1 to 1.
+## Opacity of everything the overlay draws (the whole block), 0.01 to 1.
 @export var overlay_opacity: float = 0.85
 
 ## Opacity of the plate behind the text and graph, 0 to 1.
 @export var overlay_bg_opacity: float = 0.5
+
+## Opacity of the options window (Shift+F10), 0.01 to 1.
+@export var window_opacity: float = 1.0
 
 ## Width of one frame's column in the graph, in pixels (1 to 6); the graph is graph_frames of these wide.
 @export var graph_col_px: int = 2
@@ -206,7 +209,7 @@ var perf_prefix: String = "perf-"
 
 ## The settings the overlay's look is made of; the menu saves exactly these (see [method GSProfiler.save_ui_prefs]).
 const UI_KEYS: PackedStringArray = ["overlay_top", "overlay_text", "overlay_text_size", "overlay_scale",
-	"overlay_corner", "overlay_offset_x", "overlay_offset_y", "overlay_opacity", "overlay_bg_opacity", "graph",
+	"overlay_corner", "overlay_offset_x", "overlay_offset_y", "overlay_opacity", "overlay_bg_opacity", "window_opacity", "graph",
 	"graph_height", "graph_scale_ms", "graph_frames", "graph_col_px", "graph_legend", "overlay_merge_net"]
 const CORNERS: PackedStringArray = ["top_left", "top_right", "bottom_left", "bottom_right"]
 
@@ -234,8 +237,10 @@ func validate() -> GSResult:
 		return GSResult.fail(GSError.CODE_INVALID, "profiler_overlay_corner is one of %s." % ", ".join(CORNERS))
 	if overlay_offset_x < 0 or overlay_offset_x > 4000 or overlay_offset_y < 0 or overlay_offset_y > 4000:
 		return GSResult.fail(GSError.CODE_INVALID, "profiler_overlay_offset_x and _y are 0 to 4000.")
-	if overlay_opacity < 0.1 or overlay_opacity > 1.0 or overlay_bg_opacity < 0.0 or overlay_bg_opacity > 1.0:
-		return GSResult.fail(GSError.CODE_INVALID, "profiler_overlay_opacity is 0.1 to 1 and profiler_overlay_bg_opacity 0 to 1.")
+	if overlay_opacity < 0.01 or overlay_opacity > 1.0 or overlay_bg_opacity < 0.0 or overlay_bg_opacity > 1.0:
+		return GSResult.fail(GSError.CODE_INVALID, "profiler_overlay_opacity is 0.01 to 1 and profiler_overlay_bg_opacity 0 to 1.")
+	if window_opacity < 0.01 or window_opacity > 1.0:
+		return GSResult.fail(GSError.CODE_INVALID, "profiler_window_opacity is 0.01 to 1.")
 	if graph_col_px < 1 or graph_col_px > 6:
 		return GSResult.fail(GSError.CODE_INVALID, "profiler_graph_col_px is 1 to 6.")
 	if period_tolerance <= 0.0 or period_tolerance >= 0.5:

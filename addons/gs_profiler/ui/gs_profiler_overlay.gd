@@ -71,6 +71,7 @@ func apply_look() -> void:
 		return
 	var c := profiler.config
 	_label.visible = c.overlay_text
+	_bg.visible = c.overlay_text or c.graph
 	_label.add_theme_font_size_override(&"font_size", c.overlay_text_size)
 	_bg.scale = Vector2.ONE * c.overlay_scale
 	_bg.modulate.a = c.overlay_opacity

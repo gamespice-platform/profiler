@@ -16,6 +16,12 @@ var profiler: GSProfiler = null
 var panel: GSProfilerPanel = null
 var close_button: Button = null
 
+## Under this opacity the window turns solid while the pointer is over it, so its slider can always be found again.
+const FAINT := 0.25
+
+var _frame: PanelContainer = null
+var _hovered := false
+
 var _open := false
 var _mouse_before := Input.MOUSE_MODE_VISIBLE
 
@@ -28,6 +34,7 @@ func _init() -> void:
 func _ready() -> void:
 	layer = 121
 	var frame := PanelContainer.new()
+	_frame = frame
 	frame.anchor_left = 1.0
 	frame.anchor_right = 1.0
 	frame.anchor_bottom = 1.0
@@ -60,10 +67,20 @@ func _ready() -> void:
 	panel = profiler.make_menu_panel(null) as GSProfilerPanel
 	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(panel)
+	var _c := profiler.config.changed.connect(_apply_opacity)
+	_apply_opacity()
 	_mouse_before = Input.mouse_mode
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_open = true
 	pointer_mode_changed.emit(true)
+
+
+## Applies profiler_window_opacity to the whole window.
+func _apply_opacity(_key: Variant = null) -> void:
+	if _frame == null or not is_instance_valid(profiler):
+		return
+	var a := profiler.config.window_opacity
+	_frame.modulate.a = 1.0 if _hovered and a < FAINT else a
 
 
 ## The window open on [param profiler], or null.
@@ -121,6 +138,11 @@ func _exit_tree() -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if _open and event is InputEventMouseMotion:
+		var over := _frame.get_global_rect().has_point((event as InputEventMouseMotion).position)
+		if over != _hovered:
+			_hovered = over
+			_apply_opacity()
 	if _open and event.is_action_pressed(&"ui_cancel"):
 		get_viewport().set_input_as_handled()
 		close_menu()

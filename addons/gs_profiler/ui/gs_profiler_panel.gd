@@ -19,13 +19,20 @@ var catalog_button: Button = null
 ## Setting key -> its control, for the recording switches and the look options.
 var controls := {}
 
-## The look options: [key, label, kind (bool, int, float, corner), min, max, step].
-const LOOK: Array = [
-	["overlay_text", "Show text lines", "bool", 0, 0, 0],
+## Always on show under the overlay toggle: the block's two halves and how see-through it and the window are.
+## Same shape as [constant LOOK]; "percent" is a 1 to 100 slider over a 0.01 to 1 setting.
+const QUICK: Array = [
+	["overlay_text", "Show stat text", "bool", 0, 0, 0],
+	["graph", "Show graph", "bool", 0, 0, 0],
 	["overlay_top", "Systems listed", "int", 0, 20, 1],
+	["overlay_opacity", "Overlay opacity", "percent", 1, 100, 1],
+	["window_opacity", "Options window opacity (Shift+F10)", "percent", 1, 100, 1],
+]
+
+## The look options: [key, label, kind (bool, int, float, percent, corner), min, max, step].
+const LOOK: Array = [
 	["overlay_text_size", "Text size", "int", 7, 40, 1],
 	["overlay_scale", "Overall size", "float", 0.5, 3.0, 0.1],
-	["graph", "Show graph", "bool", 0, 0, 0],
 	["graph_height", "Graph height (px)", "int", 20, 400, 5],
 	["graph_scale_ms", "Graph top (ms, 0 = auto)", "float", 0.0, 1000.0, 1.0],
 	["graph_frames", "Graph frames kept", "int", 20, 600, 10],
@@ -35,7 +42,6 @@ const LOOK: Array = [
 	["overlay_corner", "Corner", "corner", 0, 0, 0],
 	["overlay_offset_x", "Distance from side (px)", "int", 0, 4000, 4],
 	["overlay_offset_y", "Distance from edge (px)", "int", 0, 4000, 4],
-	["overlay_opacity", "Opacity", "float", 0.1, 1.0, 0.05],
 	["overlay_bg_opacity", "Background opacity", "float", 0.0, 1.0, 0.05],
 ]
 
@@ -55,6 +61,8 @@ func setup(profiler: GSProfiler, kit: Object = null) -> void:
 	overlay_toggle.button_pressed = profiler.config.overlay
 	overlay_toggle.toggled.connect(func(on: bool) -> void: profiler.set_overlay_visible(on))
 	add_child(overlay_toggle)
+	for spec: Array in QUICK:
+		add_child(_look_control(spec))
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override(&"separation", 12)
 	add_child(row)
@@ -203,6 +211,23 @@ func _look_control(spec: Array) -> Control:
 			ob.item_selected.connect(func(i: int) -> void: _put(key, GSProfilerConfig.CORNERS[i]))
 			c = ob
 			box.add_child(ob)
+		"percent":
+			box.add_child(_label(spec[1]))
+			var hs := HSlider.new()
+			hs.min_value = spec[3]
+			hs.max_value = spec[4]
+			hs.step = spec[5]
+			hs.value = float(_profiler.config.get(key)) * 100.0
+			hs.custom_minimum_size.x = 160
+			hs.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			var shown := Label.new()
+			shown.text = "%d%%" % roundi(hs.value)
+			hs.value_changed.connect(func(v: float) -> void:
+				shown.text = "%d%%" % roundi(v)
+				_put(key, str(v / 100.0)))
+			c = hs
+			box.add_child(hs)
+			box.add_child(shown)
 		_:
 			box.add_child(_label(spec[1]))
 			var sb := _spin(float(spec[3]), float(spec[4]), float(spec[5]), float(_profiler.config.get(key)))
@@ -248,6 +273,8 @@ func _sync() -> void:
 			(ctl as CheckBox).button_pressed = bool(v)
 		elif ctl is SpinBox:
 			(ctl as SpinBox).value = float(v)
+		elif ctl is HSlider:
+			(ctl as HSlider).value = float(v) * 100.0
 		elif ctl is OptionButton:
 			(ctl as OptionButton).selected = maxi(GSProfilerConfig.CORNERS.find(String(v)), 0)
 		elif ctl is LineEdit and not (ctl as LineEdit).has_focus():

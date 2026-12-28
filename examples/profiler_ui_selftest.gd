@@ -114,6 +114,11 @@ func _panel() -> void:
 	_l = again.load_ui_prefs()
 	_check(_l and is_equal_approx(again.config.overlay_scale, 1.5) and again.config.overlay_corner == "bottom_right" and again.config.record_seconds == 30.0, "saved look is read back, recording options are not")
 	again.free()
+	(panel.controls["overlay_opacity"] as HSlider).value = 1
+	(panel.controls["window_opacity"] as HSlider).value = 60
+	_check(is_equal_approx(prof.config.overlay_opacity, 0.01) and is_equal_approx(prof.config.window_opacity, 0.6), "the opacity sliders run 1 to 100 percent")
+	(panel.controls["graph"] as CheckBox).button_pressed = false
+	_check(not prof.config.graph and prof.config.overlay_text, "the graph switches off without the stat text")
 	prof.config.set_text("graph_height", "100")
 	panel._sync()
 	_check((panel.controls["graph_height"] as SpinBox).value == 100.0, "a console change shows in the panel")

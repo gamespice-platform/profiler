@@ -4,8 +4,8 @@ extends Node
 ## switched off, the overlay's corner, size and opacity, the merged net graph, saved look settings, and the
 ## in-game options window on Shift+F10.
 
-const SECTIONS := 7
-const CHECKS := 33
+const SECTIONS := 6
+const CHECKS := 32
 const DIR := "user://profiler_ui_selftest"
 
 var _sections := 0

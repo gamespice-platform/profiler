@@ -213,7 +213,7 @@ func _look_control(spec: Array) -> Control:
 			c = ob
 			box.add_child(ob)
 		"percent":
-			c = _percent(spec, box)
+			c = _percent(key, spec[1], box)
 		_:
 			box.add_child(_label(spec[1]))
 			var sb := _spin(float(spec[3]), float(spec[4]), float(spec[5]), float(_profiler.config.get(key)))
@@ -225,13 +225,12 @@ func _look_control(spec: Array) -> Control:
 
 
 # hot-script: menu a 1 to 100 slider over a 0.01 to 1 setting, built once
-func _percent(spec: Array, box: HBoxContainer) -> HSlider:
-	var key: String = spec[0]
-	box.add_child(_label(spec[1]))
+func _percent(key: String, title: String, box: HBoxContainer) -> HSlider:
+	box.add_child(_label(title))
 	var hs := HSlider.new()
-	hs.min_value = spec[3]
-	hs.max_value = spec[4]
-	hs.step = spec[5]
+	hs.min_value = 1.0
+	hs.max_value = 100.0
+	hs.step = 1.0
 	hs.value = float(_profiler.config.get(key)) * 100.0
 	hs.custom_minimum_size.x = 160
 	hs.size_flags_vertical = Control.SIZE_SHRINK_CENTER

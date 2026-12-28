@@ -76,6 +76,7 @@ func _ready() -> void:
 
 
 ## Applies profiler_window_opacity to the whole window.
+# hot-script: menu runs on a settings change or hover
 func _apply_opacity(_key: Variant = null) -> void:
 	if _frame == null or not is_instance_valid(profiler):
 		return
@@ -137,6 +138,7 @@ func _exit_tree() -> void:
 		pointer_mode_changed.emit(false)
 
 
+# hot-script: menu input of the open options window only
 func _input(event: InputEvent) -> void:
 	if _open and event is InputEventMouseMotion:
 		var over := _frame.get_global_rect().has_point((event as InputEventMouseMotion).position)

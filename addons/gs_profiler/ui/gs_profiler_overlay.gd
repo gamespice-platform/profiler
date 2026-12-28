@@ -66,6 +66,7 @@ func apply_graph() -> void:
 
 
 ## Applies the look settings: text shown and its size, scale, opacity, background and corner.
+# hot-script: hud runs when a look setting changes
 func apply_look() -> void:
 	if _bg == null or not is_instance_valid(profiler):
 		return

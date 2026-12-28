@@ -190,6 +190,7 @@ func _record_control(r: Dictionary) -> Control:
 	return box
 
 
+# hot-script: menu builds one options row when the panel is made
 func _look_control(spec: Array) -> Control:
 	var key: String = spec[0]
 	var box := HBoxContainer.new()
@@ -212,22 +213,7 @@ func _look_control(spec: Array) -> Control:
 			c = ob
 			box.add_child(ob)
 		"percent":
-			box.add_child(_label(spec[1]))
-			var hs := HSlider.new()
-			hs.min_value = spec[3]
-			hs.max_value = spec[4]
-			hs.step = spec[5]
-			hs.value = float(_profiler.config.get(key)) * 100.0
-			hs.custom_minimum_size.x = 160
-			hs.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-			var shown := Label.new()
-			shown.text = "%d%%" % roundi(hs.value)
-			hs.value_changed.connect(func(v: float) -> void:
-				shown.text = "%d%%" % roundi(v)
-				_put(key, str(v / 100.0)))
-			c = hs
-			box.add_child(hs)
-			box.add_child(shown)
+			c = _percent(spec, box)
 		_:
 			box.add_child(_label(spec[1]))
 			var sb := _spin(float(spec[3]), float(spec[4]), float(spec[5]), float(_profiler.config.get(key)))
@@ -236,6 +222,27 @@ func _look_control(spec: Array) -> Control:
 			box.add_child(sb)
 	controls[key] = c
 	return box
+
+
+# hot-script: menu a 1 to 100 slider over a 0.01 to 1 setting, built once
+func _percent(spec: Array, box: HBoxContainer) -> HSlider:
+	var key: String = spec[0]
+	box.add_child(_label(spec[1]))
+	var hs := HSlider.new()
+	hs.min_value = spec[3]
+	hs.max_value = spec[4]
+	hs.step = spec[5]
+	hs.value = float(_profiler.config.get(key)) * 100.0
+	hs.custom_minimum_size.x = 160
+	hs.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var shown := Label.new()
+	shown.text = "%d%%" % roundi(hs.value)  # perf-lint: allow string_build options menu, on build
+	hs.value_changed.connect(func(v: float) -> void:
+		shown.text = "%d%%" % roundi(v)  # perf-lint: allow string_build options menu, on drag
+		_put(key, str(v / 100.0)))  # perf-lint: allow string_build options menu, on drag
+	box.add_child(hs)
+	box.add_child(shown)
+	return hs
 
 
 func _spin(lo: float, hi: float, step: float, value: float) -> SpinBox:
@@ -262,6 +269,7 @@ func _put(key: StringName, text: String) -> void:
 
 
 ## Puts every control back in step with the config (after a console change, a preset or a refusal).
+# hot-script: menu runs on a settings change
 func _sync() -> void:
 	_syncing = true
 	var c := _profiler.config

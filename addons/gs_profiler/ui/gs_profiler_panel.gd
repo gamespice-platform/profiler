@@ -19,11 +19,10 @@ var catalog_button: Button = null
 ## Setting key -> its control, for the recording switches and the look options.
 var controls := {}
 
-## Always on show under the overlay toggle: the block's two halves and how see-through it and the window are.
+## Always on show under the overlay toggle: the stat text, its length and how see-through it and the window are.
 ## Same shape as [constant LOOK]; "percent" is a 1 to 100 slider over a 0.01 to 1 setting.
 const QUICK: Array = [
 	["overlay_text", "Show stat text", "bool", 0, 0, 0],
-	["graph", "Show graph", "bool", 0, 0, 0],
 	["overlay_top", "Systems listed", "int", 0, 20, 1],
 	["overlay_opacity", "Overlay opacity", "percent", 1, 100, 1],
 	["window_opacity", "Options window opacity (Shift+F10)", "percent", 1, 100, 1],
@@ -33,12 +32,6 @@ const QUICK: Array = [
 const LOOK: Array = [
 	["overlay_text_size", "Text size", "int", 7, 40, 1],
 	["overlay_scale", "Overall size", "float", 0.5, 3.0, 0.1],
-	["graph_height", "Graph height (px)", "int", 20, 400, 5],
-	["graph_scale_ms", "Graph top (ms, 0 = auto)", "float", 0.0, 1000.0, 1.0],
-	["graph_frames", "Graph frames kept", "int", 20, 600, 10],
-	["graph_col_px", "Pixels per frame", "int", 1, 6, 1],
-	["graph_legend", "Graph legend", "bool", 0, 0, 0],
-	["overlay_merge_net", "Merge net graph into this graph", "bool", 0, 0, 0],
 	["overlay_corner", "Corner", "corner", 0, 0, 0],
 	["overlay_offset_x", "Distance from side (px)", "int", 0, 4000, 4],
 	["overlay_offset_y", "Distance from edge (px)", "int", 0, 4000, 4],
@@ -134,7 +127,7 @@ func _build_options() -> void:
 			group = r.group
 			rec.add_child(_label(group))
 		rec.add_child(_record_control(r))
-	var look := _section("Overlay and graph look")
+	var look := _section("Overlay look")
 	for spec: Array in LOOK:
 		look.add_child(_look_control(spec))
 	var reset := _button("Look back to default", false)

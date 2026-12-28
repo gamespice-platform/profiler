@@ -8,10 +8,8 @@ addons/gs_profiler/core/gs_profiler_config.gd
 addons/gs_profiler/core/gs_profiler_context.gd
 addons/gs_profiler/core/gs_profiler_counts.gd
 addons/gs_profiler/core/gs_profiler_gpu_time.gd
-addons/gs_profiler/core/gs_profiler_graph_data.gd
 addons/gs_profiler/core/gs_profiler_loads.gd
 addons/gs_profiler/core/gs_profiler_metrics.gd
-addons/gs_profiler/core/gs_profiler_net.gd
 addons/gs_profiler/core/gs_profiler_net_cost.gd
 addons/gs_profiler/core/gs_profiler_perf_baseline.gd
 addons/gs_profiler/core/gs_profiler_perf_report.gd
@@ -32,7 +30,6 @@ addons/gs_profiler/runtime/gs_profiler_scripts.gd
 addons/gs_profiler/runtime/gs_profiler_server.gd
 addons/gs_profiler/runtime/gs_profiler_ticks.gd
 addons/gs_profiler/ui/gs_profiler_catalog_view.gd
-addons/gs_profiler/ui/gs_profiler_graph.gd
 addons/gs_profiler/ui/gs_profiler_overlay.gd
 addons/gs_profiler/ui/gs_profiler_panel.gd
 addons/gs_profiler/ui/gs_profiler_window.gd

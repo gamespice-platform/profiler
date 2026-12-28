@@ -77,8 +77,6 @@ addons/gs_profiler/core/gs_profiler_gpu_time.gd::<members>::untyped_array	5
 addons/gs_profiler/core/gs_profiler_gpu_time.gd::apportion::untyped_array	1
 addons/gs_profiler/core/gs_profiler_gpu_time.gd::begin::alloc	3
 addons/gs_profiler/core/gs_profiler_gpu_time.gd::report::untyped_array	3
-addons/gs_profiler/core/gs_profiler_graph_data.gd::push_record::untyped_array	1
-addons/gs_profiler/core/gs_profiler_graph_data.gd::spread::alloc	1
 addons/gs_profiler/core/gs_profiler_loads.gd::<members>::untyped_array	1
 addons/gs_profiler/core/gs_profiler_loads.gd::add::alloc	1
 addons/gs_profiler/core/gs_profiler_loads.gd::begin::alloc	1
@@ -91,8 +89,6 @@ addons/gs_profiler/core/gs_profiler_metrics.gd::memory::alloc	1
 addons/gs_profiler/core/gs_profiler_metrics.gd::memory::untyped_array	1
 addons/gs_profiler/core/gs_profiler_metrics.gd::net::alloc	2
 addons/gs_profiler/core/gs_profiler_metrics.gd::net::untyped_array	1
-addons/gs_profiler/core/gs_profiler_net.gd::sample::alloc	2
-addons/gs_profiler/core/gs_profiler_net.gd::sample::dynamic_call	2
 addons/gs_profiler/core/gs_profiler_net_cost.gd::<members>::untyped_array	1
 addons/gs_profiler/core/gs_profiler_net_cost.gd::add::alloc	2
 addons/gs_profiler/core/gs_profiler_net_cost.gd::add::untyped_array	1
@@ -343,10 +339,6 @@ addons/gs_profiler/runtime/gs_profiler_server.gd::status::alloc	1
 addons/gs_profiler/runtime/gs_profiler_server.gd::status::untyped_array	1
 addons/gs_profiler/runtime/gs_profiler_server.gd::system_lines::string_build	1
 addons/gs_profiler/runtime/gs_profiler_server.gd::uninstall::dynamic_call	4
-addons/gs_profiler/ui/gs_profiler_graph.gd::_draw_legend::alloc	1
-addons/gs_profiler/ui/gs_profiler_graph.gd::_draw_legend::string_build	1
-addons/gs_profiler/ui/gs_profiler_graph.gd::_draw_net::string_build	1
-addons/gs_profiler/ui/gs_profiler_overlay.gd::_hide_net_readout::singleton_lookup	1
 addons/gs_profiler/ui/gs_profiler_overlay.gd::lines::string_build	5
 addons/gs_profiler/ui/gs_profiler_overlay.gd::lines::untyped_array	1
 addons/gs_profiler/ui/gs_profiler_panel.gd::_button::dynamic_call	2

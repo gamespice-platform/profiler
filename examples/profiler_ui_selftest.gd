@@ -5,7 +5,7 @@ extends Node
 ## in-game options window on Shift+F10.
 
 const SECTIONS := 7
-const CHECKS := 36
+const CHECKS := 33
 const DIR := "user://profiler_ui_selftest"
 
 var _sections := 0
@@ -17,7 +17,6 @@ func _ready() -> void:
 	var _r := GSPaths.remove_tree(DIR)
 	_catalog()
 	_config()
-	_graph_and_net()
 	await _panel()
 	await _overlay()
 	await _recording()
@@ -68,25 +67,10 @@ func _catalog() -> void:
 func _config() -> void:
 	var c := GSProfilerConfig.new()
 	_check(not c.overlay and not c.enabled and c.record_seconds == 30.0, "off by default and 30 seconds")
-	_check(c.overlay_corner == "top_left" and c.overlay_opacity < 1.0 and c.overlay_text_size <= 12 and c.graph_height == 60, "the default look is small and translucent")
+	_check(c.overlay_corner == "top_left" and c.overlay_opacity < 1.0 and c.overlay_text_size <= 12, "the default look is small and translucent")
 	_check(not c.set_text("overlay_corner", "middle").ok and c.overlay_corner == "top_left", "a corner that does not exist is refused")
-	_check(not c.set_text("overlay_opacity", "2").ok and not c.set_text("overlay_scale", "9").ok and not c.set_text("graph_col_px", "0").ok, "out of range look values are refused")
+	_check(not c.set_text("overlay_opacity", "2").ok and not c.set_text("overlay_scale", "9").ok, "out of range look values are refused")
 	_check(c.set_text("record_seconds", "0.5").ok and c.set_text("record_seconds", "7200").ok and not c.set_text("record_seconds", "0").ok, "any recording length above zero is allowed")
-	_sections += 1
-
-
-func _graph_and_net() -> void:
-	var d := GSProfilerGraphData.new(10)
-	d.push_record({"ms": 10.0, "physics": 2.0})
-	d.push_net(5.0, 7.0)
-	d.push_record({"ms": 10.0, "physics": 2.0})
-	_check(d.has_net() and is_equal_approx(d.net_value(0, 1), 5.0) and is_equal_approx(d.net_value(1, 1), 7.0) and d.net_value(0, 0) == 0.0, "net rate is stored with its frame")
-	_check(is_equal_approx(d.net_peak(), 7.0), "the net peak scales the lines")
-	d.resize(20)
-	_check(not d.has_net() and d.net_peak() == 0.0, "resizing clears the net lines")
-	var n := GSProfilerNet.new()
-	var s := n.sample(get_tree(), 16.0)
-	_check(s[0] == 0.0 and s[1] == 0.0, "no metered peer reads zero")
 	_sections += 1
 
 
@@ -117,17 +101,17 @@ func _panel() -> void:
 	(panel.controls["overlay_opacity"] as HSlider).value = 1
 	(panel.controls["window_opacity"] as HSlider).value = 60
 	_check(is_equal_approx(prof.config.overlay_opacity, 0.01) and is_equal_approx(prof.config.window_opacity, 0.6), "the opacity sliders run 1 to 100 percent")
-	(panel.controls["graph"] as CheckBox).button_pressed = false
-	_check(not prof.config.graph and prof.config.overlay_text, "the graph switches off without the stat text")
-	prof.config.set_text("graph_height", "100")
+	(panel.controls["overlay_text"] as CheckBox).button_pressed = false
+	_check(not prof.config.overlay_text, "the stat text switches off")
+	prof.config.set_text("overlay_offset_x", "100")
 	panel._sync()
-	_check((panel.controls["graph_height"] as SpinBox).value == 100.0, "a console change shows in the panel")
+	_check((panel.controls["overlay_offset_x"] as SpinBox).value == 100.0, "a console change shows in the panel")
 	panel.open_catalog()
 	await get_tree().process_frame
 	var view := panel._catalog as GSProfilerCatalogView
 	_check(view != null and view.text_label.text.contains("Timeline"), "the button opens the list")
 	panel.reset_look()
-	_check(prof.config.overlay_corner == "top_left" and prof.config.graph_height == 60 and prof.config.timeline, "look back to default leaves recording options alone")
+	_check(prof.config.overlay_corner == "top_left" and prof.config.overlay_offset_x == 12 and prof.config.timeline, "look back to default leaves recording options alone")
 	panel.queue_free()
 	prof.queue_free()
 	await get_tree().process_frame
@@ -147,7 +131,7 @@ func _overlay() -> void:
 		if ch is GSProfilerOverlay:
 			ov = ch
 	ov.refresh()
-	_check(ov != null and not net_stat.visible, "with the graph on, the separate net readout is hidden")
+	_check(ov != null and net_stat.visible, "the overlay leaves the net readout alone")
 	var bg := ov.get_child(0) as Control
 	prof.config.set_text("overlay_scale", "2")
 	prof.config.set_text("overlay_opacity", "0.4")
@@ -159,12 +143,8 @@ func _overlay() -> void:
 		and GSProfilerOverlay.corner_pos("bottom_right", view, size, 12, 20) == Vector2(688, 680)
 		and GSProfilerOverlay.corner_pos("top_right", view, size, 0, 0) == Vector2(700, 0)
 		and GSProfilerOverlay.corner_pos("bottom_left", Vector2(100, 50), size, 0, 0) == Vector2(0, 0), "each corner places the panel and stays on screen")
-	prof.config.set_text("overlay_merge_net", "0")
-	_check(net_stat.visible, "unmerged, the net readout comes back")
-	prof.config.set_text("overlay_merge_net", "1")
 	prof.config.set_text("overlay", "0")
 	await get_tree().process_frame
-	_check(net_stat.visible, "closing the overlay returns the net readout")
 	net_stat.queue_free()
 	prof.queue_free()
 	await get_tree().process_frame
@@ -210,8 +190,8 @@ func _window() -> void:
 		win.pointer_mode_changed.connect(func(on: bool) -> void: seen.append(on))
 	_check(prof.is_menu_open() and win.is_in_group(&"gs_pointer_modal") and win.panel != null and not prof.is_recording(),
 		"Shift+F10 opens the window as a pointer modal, and does not start a capture")
-	(win.panel.controls["graph_scale_ms"] as SpinBox).value = 40.0
-	_check(is_equal_approx(prof.config.graph_scale_ms, 40.0) and GSProfilerConfig.UI_KEYS.has("graph_scale_ms"), "the graph's top is a look option and saved")
+	(win.panel.controls["overlay_offset_y"] as SpinBox).value = 40.0
+	_check(prof.config.overlay_offset_y == 40 and GSProfilerConfig.UI_KEYS.has("overlay_offset_y"), "a look option changed in the window is set and saved")
 	get_viewport().push_input(_key(KEY_ESCAPE, false))
 	await get_tree().process_frame
 	_check(not prof.is_menu_open() and seen.size() == 1 and not seen[0], "Esc closes the window and gives the mouse back")

@@ -9,10 +9,8 @@ const REFRESH_S := 0.25
 var profiler: GSProfiler = null
 
 var _label: Label = null
-var _graph: GSProfilerGraph = null
 var _bg: PanelContainer = null
 var _style: StyleBoxFlat = null
-var _hidden_net: CanvasItem = null
 
 
 func _ready() -> void:
@@ -29,13 +27,8 @@ func _ready() -> void:
 	_label = Label.new()
 	_label.add_theme_font_size_override(&"font_size", 11)
 	_label.add_theme_color_override(&"font_color", Color(0.9, 0.95, 1.0))
-	var box := VBoxContainer.new()
-	bg.add_child(box)
-	box.add_child(_label)
-	_graph = GSProfilerGraph.new()
-	_graph.data = profiler.graph_data()
-	box.add_child(_graph)
-	apply_graph()
+	bg.add_child(_label)
+	apply_look()
 	get_viewport().size_changed.connect(_place)
 	# A timer, not _process: the text is rebuilt 4 times a second, never per frame.
 	var timer := Timer.new()
@@ -48,23 +41,6 @@ func _ready() -> void:
 
 
 
-## Applies the graph settings (shown, height, scale, legend, frames).
-func apply_graph() -> void:
-	if _graph == null or not is_instance_valid(profiler):
-		return
-	var c := profiler.config
-	_graph.visible = c.graph
-	_graph.height_px = c.graph_height
-	_graph.scale_ms = c.graph_scale_ms
-	_graph.budget_ms = c.budget_ms
-	_graph.show_legend = c.graph_legend
-	_graph.col_w = c.graph_col_px
-	_graph.font_size = maxi(c.overlay_text_size - 2, 6)
-	_graph.show_net = c.overlay_merge_net and c.graph
-	_graph.fit()
-	apply_look()
-
-
 ## Applies the look settings: text shown and its size, scale, opacity, background and corner.
 # hot-script: hud runs when a look setting changes
 func apply_look() -> void:
@@ -72,13 +48,12 @@ func apply_look() -> void:
 		return
 	var c := profiler.config
 	_label.visible = c.overlay_text
-	_bg.visible = c.overlay_text or c.graph
+	_bg.visible = c.overlay_text
 	_label.add_theme_font_size_override(&"font_size", c.overlay_text_size)
 	_bg.scale = Vector2.ONE * c.overlay_scale
 	_bg.modulate.a = c.overlay_opacity
 	_style.bg_color.a = c.overlay_bg_opacity
 	_bg.reset_size()
-	_hide_net_readout(c.overlay_merge_net and c.graph)
 	_place()
 
 
@@ -102,32 +77,10 @@ static func corner_pos(corner: String, view: Vector2, size: Vector2, ox: float, 
 	return Vector2(maxf(x, 0.0), maxf(y, 0.0))
 
 
-## The net readout GameSpice Menu draws (a node named NetStat) is hidden while the graph carries the net lines.
-func _hide_net_readout(on: bool) -> void:
-	if _hidden_net != null and (not on or not is_instance_valid(_hidden_net)):
-		if is_instance_valid(_hidden_net):
-			_hidden_net.visible = true
-		_hidden_net = null
-	if on and _hidden_net != null:
-		_hidden_net.visible = false
-	elif on:
-		var n := get_tree().root.find_child("NetStat", true, false) as CanvasItem
-		if n != null and n.visible:
-			_hidden_net = n
-			n.visible = false
-
-
-func _exit_tree() -> void:
-	_hide_net_readout(false)
-
-
-## Redraws the text and graph now.
+## Redraws the text now.
 func refresh() -> void:
 	if _label == null or not is_instance_valid(profiler):
 		return
-	if _graph != null and _graph.visible:
-		_graph.queue_redraw()
-	_hide_net_readout(profiler.config.overlay_merge_net and profiler.config.graph)
 	_place()
 	_label.text = "\n".join(lines(profiler))
 

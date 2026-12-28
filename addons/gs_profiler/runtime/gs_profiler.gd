@@ -45,8 +45,6 @@ var sampler: Callable = GSProfilerMetrics.memory
 
 var _hitch: GSHitchLog = null
 var _overlay: CanvasLayer = null
-var _graph_data := GSProfilerGraphData.new()
-var _net := GSProfilerNet.new()
 var _periods := {}
 var _all_period := GSProfilerPeriod.new()
 var _last_warn := {}
@@ -672,16 +670,9 @@ func _apply() -> void:
 		_periods[c].min_spikes = config.period_min_spikes
 	_all_period.tolerance = config.period_tolerance
 	_all_period.min_spikes = config.period_min_spikes
-	if _graph_data.capacity != config.graph_frames:
-		_graph_data.resize(config.graph_frames)
 	_show_overlay(config.overlay)
 	if _overlay != null:
-		_overlay.call(&"apply_graph")
-
-
-## The per-frame stacked costs the overlay graph draws.
-func graph_data() -> GSProfilerGraphData:
-	return _graph_data
+		_overlay.call(&"apply_look")
 
 
 func _stop_watch() -> void:
@@ -705,11 +696,6 @@ func _show_overlay(on: bool) -> void:
 func _on_frame(rec: Dictionary) -> void:
 	var t0 := Time.get_ticks_usec()
 	var ms: float = rec.get("ms", 0.0)
-	if config.overlay and config.graph:
-		_graph_data.push_record(rec)
-		if config.overlay_merge_net:
-			var kb := _net.sample(get_tree(), ms)
-			_graph_data.push_net(kb[0], kb[1])
 	var k := 0.1
 	_avg_ms = lerpf(_avg_ms, ms, k)
 	for p: String in _avg_phases:

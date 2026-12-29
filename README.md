@@ -4,6 +4,16 @@ Finds the cause of frame spikes. When a frame runs over budget it logs which sys
 
 Depends on GameSpice Core only (`GSFrameCost`, `GSHitchLog`, `GSSpaceQuery`, API level 30 or later). GameSpice Console, GameSpice Menu, GameSpice Server and GameSpice Server Query are used when present.
 
+## Screenshots
+
+The overlay names a spike that repeats every 0.5 s (top left), beside the panel that records a profile.
+
+![Profiler overlay and recording panel](docs/img/overlay-panel.webp)
+
+The same panel inside the GameSpice Menu, on its Advanced tab.
+
+![Profiler section in the settings menu](docs/img/menu-performance.webp)
+
 ## What it does
 
 | Feature | State |

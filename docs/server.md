@@ -1,3 +1,5 @@
+<p align="right"><a href="../README.md">← Back to README</a></p>
+
 # The profiler on a dedicated server
 
 A headless server has no menu and no overlay, so its profiler is driven from GameSpice Server's console: the server's stdin, `server.cfg`, or RCON.

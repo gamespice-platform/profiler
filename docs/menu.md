@@ -1,3 +1,5 @@
+<p align="right"><a href="../README.md">← Back to README</a></p>
+
 # Settings menu integration
 
 GameSpice Profiler does not depend on GameSpice Menu, and GameSpice Menu does not depend on GameSpice Profiler. A `GSProfiler` registers itself in `GSRegistry` as `&"gs_profiler"` (`register_as_service`, on by default). A menu that finds that service and sees `make_menu_panel` on it adds a Performance section built by `make_menu_panel(kit)`, passing its `GSMenuKit` so the panel matches the menu's theme. With no profiler placed, the section is not shown.

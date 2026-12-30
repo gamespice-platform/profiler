@@ -8,11 +8,11 @@ Depends on GameSpice Core only (`GSFrameCost`, `GSHitchLog`, `GSSpaceQuery`, API
 
 The overlay names a spike that repeats every 0.5 s (top left), beside the panel that records a profile.
 
-![Profiler overlay and recording panel](docs/img/overlay-panel.webp)
+![Profiler overlay and recording panel](https://raw.githubusercontent.com/gamespice-platform/profiler/main/docs/img/overlay-panel.webp)
 
 The same panel inside the GameSpice Menu, on its Advanced tab.
 
-![Profiler section in the settings menu](docs/img/menu-performance.webp)
+![Profiler section in the settings menu](https://raw.githubusercontent.com/gamespice-platform/profiler/main/docs/img/menu-performance.webp)
 
 ## What it does
 

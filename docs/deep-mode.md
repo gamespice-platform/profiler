@@ -1,3 +1,5 @@
+<p align="right"><a href="../README.md">← Back to README</a></p>
+
 # Deep mode
 
 The call tree stops where the game's own spans stop. When the time is inside the engine (the physics step, a query, the renderer) and the tree's `step` or `self_ms` is not enough, deep mode samples native stacks for the length of the recording.

@@ -1,3 +1,5 @@
+<p align="right"><a href="../README.md">← Back to README</a></p>
+
 # The headless runner
 
 `res://addons/gs_profiler/tools/gs_profiler_run.tscn` loads a scene beside itself, waits out a warm-up, records it with a `GSProfiler` and prints:

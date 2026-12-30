@@ -21,7 +21,7 @@ signal sampled(sample: Dictionary)
 
 var samples: Array = []
 var _t0_usec := 0
-var _left := 0.0
+var _timer: Timer = null
 var _skipped := 0
 
 
@@ -38,16 +38,14 @@ static func attach(parent: Node, every: float) -> Node:
 func _ready() -> void:
 	_t0_usec = Time.get_ticks_usec()
 	_take()
-
-
-func _process(delta: float) -> void:
-	_left -= delta
-	if _left <= 0.0:
-		_take()
+	_timer = Timer.new()
+	_timer.wait_time = maxf(interval_sec, 0.05)
+	_timer.autostart = true
+	var _c := _timer.timeout.connect(_take)
+	add_child(_timer)
 
 
 func _take() -> void:
-	_left = interval_sec
 	var s := GSProfilerObjectCensus.sample(get_tree().root, float(Time.get_ticks_usec() - _t0_usec) / 1.0e6)
 	if _skipped < warmup_samples:
 		_skipped += 1
@@ -59,7 +57,8 @@ func _take() -> void:
 ## Takes a last sample and returns [method GSProfilerObjectCensus.growth]; prints the text and an OBJECT_GROWTH JSON line.
 func finish() -> Dictionary:
 	_take()
-	set_process(false)
+	if _timer != null:
+		_timer.stop()
 	var g := GSProfilerObjectCensus.growth(samples, top)
 	print(GSProfilerObjectCensus.text(g))
 	print("OBJECT_GROWTH ", JSON.stringify(g))

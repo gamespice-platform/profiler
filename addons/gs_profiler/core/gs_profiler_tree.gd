@@ -24,21 +24,12 @@ var excl_us := PackedInt64Array()
 var calls := PackedInt64Array()
 var present := PackedInt64Array()
 var max_us := PackedInt64Array()
-## Per node, its inclusive ms in each frame it ran in (frames it missed count as 0 in the percentiles).
-var samples: Array[Array] = []
 
-## gs-sim's GSSimFrameTree, which does [method add_frame]'s work when the library has it. The sums above are then
-## copied from it when a report is read ([method _pull]); [member samples] stays empty.
+## gs-sim's GSSimFrameTree: it does [method add_frame]'s work and holds the sums, copied into the arrays above when a
+## report is read ([method _pull]). Without the library there is no tree.
 var _native: Object = ClassDB.instantiate(&"GSSimFrameTree") if ClassDB.class_exists(&"GSSimFrameTree") else null
 var _stale := false
-var _child := {}
 var _span_names: Array = []
-## One frame's incl, excl and calls by node id, and the ids touched in order: dense scratch reset after each
-## frame, because a Dictionary of PackedInt64Array rows copied each row on every write.
-var _f_incl := PackedInt64Array()
-var _f_excl := PackedInt64Array()
-var _f_calls := PackedInt64Array()
-var _f_seen := PackedInt32Array()
 
 
 ## Adds one frame. [param rec] is a GSHitchLog record (usec, events); [param ticks] the frame's physics ticks
@@ -50,42 +41,7 @@ func add_frame(rec: Dictionary, ticks: PackedInt64Array) -> PackedInt64Array:
 	var ev: Dictionary = rec.get("events", {})
 	_span_names = ev.get("names", _span_names)
 	var events: PackedInt64Array = ev.get("events", PackedInt64Array())
-	if _native != null:
-		return _add_native(w, events, ticks)
-	var roots := _roots(w, ticks)
-	var ns := PackedInt64Array()
-	var ne := PackedInt64Array()
-	var nk := PackedInt32Array()
-	var ri := 0
-	var ei := 0
-	while ri < roots.size() or ei < events.size():
-		# Merge by end time; on a tie the span goes first, since a root ending with it contains it.
-		if ei < events.size() and (ri >= roots.size() or events[ei + 1] <= roots[ri + 1]):
-			# A span from outside this frame (a stale start stamp, or one ending before the frame began) would
-			# get a negative or oversized duration: keep only what overlaps the frame, clipped to it.
-			var s0 := maxi(events[ei], w[0])
-			var e0 := mini(events[ei + 1], w[4])
-			if e0 > s0:
-				var _a := ns.append(s0)
-				var _b := ne.append(e0)
-				var _c := nk.append(int(events[ei + 2]) + OFFSET)
-			ei += 3
-		else:
-			var _a := ns.append(roots[ri])
-			var _b := ne.append(roots[ri + 1])
-			var _c := nk.append(int(roots[ri + 2]))
-			ri += 3
-	var parent := PackedInt32Array()
-	var _r := parent.resize(ns.size())
-	parent.fill(-1)
-	var stack := PackedInt32Array()
-	for i in ns.size():
-		# Everything finished before this one and started inside it is a child.
-		while not stack.is_empty() and ns[stack[stack.size() - 1]] >= ns[i]:
-			parent[stack[stack.size() - 1]] = i
-			stack.resize(stack.size() - 1)
-		var _p := stack.append(i)
-	return _sum(ns, ne, nk, parent)
+	return PackedInt64Array() if _native == null else _add_native(w, events, ticks)
 
 
 func _add_native(w: PackedInt64Array, events: PackedInt64Array, ticks: PackedInt64Array) -> PackedInt64Array:
@@ -114,104 +70,6 @@ func _pull() -> void:
 	present = _native.call(&"totals", 4)  # perf-lint: allow dynamic_call when a report is read
 
 
-## Frame, process, render, wait, physics and per-tick scripts/step intervals as start, end, key, in end order.
-static func _roots(w: PackedInt64Array, ticks: PackedInt64Array) -> PackedInt64Array:
-	var w0 := w[0]
-	var w1 := w[4]
-	var first_tick := w1
-	var t := PackedInt64Array()
-	for i in range(0, ticks.size(), 2):
-		if ticks[i] >= w0 and ticks[i] <= w1:
-			var _a := t.append(ticks[i])
-			var _b := t.append(ticks[i + 1])
-	if not t.is_empty():
-		first_tick = t[0]
-	var out := PackedInt64Array()
-	var pre := w[2]
-	var post := w[3] if w[3] > 0 else first_tick
-	out.append_array([w0, pre if pre > 0 else first_tick, PROCESS])
-	if pre > 0:
-		out.append_array([pre, post, RENDER])
-		if first_tick > post:
-			out.append_array([post, first_tick, WAIT])
-	for i in range(0, t.size(), 2):
-		var next := t[i + 2] if i + 2 < t.size() else w1
-		var tail := t[i + 1] if t[i + 1] >= t[i] and t[i + 1] <= next else next
-		out.append_array([t[i], tail, SCRIPTS])
-		if next > tail:
-			out.append_array([tail, next, STEP])
-	if not t.is_empty():
-		out.append_array([first_tick, w1, PHYSICS])
-	out.append_array([w0, w1, FRAME])
-	return out
-
-
-func _sum(ns: PackedInt64Array, ne: PackedInt64Array, nk: PackedInt32Array, parent: PackedInt32Array) -> PackedInt64Array:
-	var n := ns.size()
-	var pid := PackedInt32Array()
-	var _r := pid.resize(n)
-	# Parents come after their children, so walking backwards meets every parent first.
-	for i in range(n - 1, -1, -1):
-		var p := parent[i]
-		var ppid := pid[p] if p >= 0 else -1
-		var id := _pid(ppid, nk[i])
-		pid[i] = id
-		if id >= _f_calls.size():
-			var size := paths.size()
-			_r = _f_incl.resize(size)
-			_r = _f_excl.resize(size)
-			_r = _f_calls.resize(size)
-		var us := ne[i] - ns[i]
-		if _f_calls[id] == 0:
-			var _s := _f_seen.append(id)
-		_f_incl[id] += us
-		_f_excl[id] += us
-		_f_calls[id] += 1
-		if ppid >= 0:
-			_f_excl[ppid] -= us
-	frames += 1
-	var flat := PackedInt64Array()
-	_r = flat.resize(_f_seen.size() * 4)
-	var j := 0
-	for id: int in _f_seen:
-		var inc := _f_incl[id]
-		var exc := _f_excl[id]
-		var cnt := _f_calls[id]
-		incl_us[id] += inc
-		excl_us[id] += exc
-		calls[id] += cnt
-		present[id] += 1
-		max_us[id] = maxi(max_us[id], inc)
-		samples[id].append(inc / 1000.0)
-		flat[j] = id
-		flat[j + 1] = inc
-		flat[j + 2] = exc
-		flat[j + 3] = cnt
-		j += 4
-		_f_incl[id] = 0
-		_f_excl[id] = 0
-		_f_calls[id] = 0
-	_f_seen.clear()
-	return flat
-
-
-func _pid(ppid: int, key: int) -> int:
-	var k := (ppid + 1) * 16777216 + key
-	var id: int = _child.get(k, -1)
-	if id >= 0:
-		return id
-	id = paths.size()
-	_child[k] = id
-	_name_node(ppid, key)
-	var _c := incl_us.append(0)
-	_c = excl_us.append(0)
-	_c = calls.append(0)
-	_c = max_us.append(0)
-	_c = present.append(0)
-	samples.append([])
-	return id
-
-
 func _name_node(ppid: int, key: int) -> void:
 	var name := ROOTS[key] if key < OFFSET else String(_span_names[key - OFFSET]) if key - OFFSET < _span_names.size() else "?"
 	var _a := paths.append(name if ppid < 0 else paths[ppid] + ";" + name)  # perf-lint: allow string_build once a new path
@@ -221,15 +79,10 @@ func _name_node(ppid: int, key: int) -> void:
 ## The [param p]th percentile (0..1) of node [param id]'s per-frame inclusive ms over every frame.
 func percentile(id: int, p: float) -> float:
 	var idx := clampi(int(p * (frames - 1)), 0, maxi(frames - 1, 0))
-	if _native != null:
-		var us: PackedInt64Array = _native.call(&"samples_of", id)  # perf-lint: allow dynamic_call when a report is read
-		us.sort()
-		var missed := frames - us.size()
-		return 0.0 if idx < missed or us.is_empty() else us[mini(idx - missed, us.size() - 1)] / 1000.0
-	var s: Array = samples[id].duplicate()
-	s.sort()
-	var zeros := frames - s.size()
-	return 0.0 if idx < zeros or s.is_empty() else float(s[mini(idx - zeros, s.size() - 1)])
+	var us: PackedInt64Array = _native.call(&"samples_of", id)  # perf-lint: allow dynamic_call when a report is read
+	us.sort()
+	var missed := frames - us.size()
+	return 0.0 if idx < missed or us.is_empty() else us[mini(idx - missed, us.size() - 1)] / 1000.0
 
 
 ## The tree as rows in depth-first order, costliest child first: {path, name, depth, ms, self_ms, calls,

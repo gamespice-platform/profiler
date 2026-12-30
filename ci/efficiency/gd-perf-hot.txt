@@ -36,3 +36,5 @@ addons/gs_profiler/ui/gs_profiler_window.gd
 
 # Run once or per event (specs, validation, parsing, serialization), not per frame:
 cold+: ^(from_.*|to_.*|describe.*|specs|cvar_specs|set_cvar|follow_cvars|validate.*|parse_.*|_parse_.*|serialize.*|deserialize.*|save.*|_save.*|open.*|close.*|start.*|stop.*|connect.*|disconnect.*)$
+# Once per recording (begin) or per report read (the rest), never per frame.
+cold+: ^(begin|_read_log|_recorded_frames)$

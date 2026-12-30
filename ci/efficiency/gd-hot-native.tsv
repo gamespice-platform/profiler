@@ -1,6 +1,5 @@
 # gd-native
 # Baselines only shrink: scripts/<gate> --update lowers or drops entries and refuses to add.
-addons/gs_profiler/core/gs_profiler_averages.gd::step::hot_gdscript	12
 addons/gs_profiler/core/gs_profiler_budget.gd::addons::hot_gdscript	14
 addons/gs_profiler/core/gs_profiler_budget.gd::id_for::hot_gdscript	5
 addons/gs_profiler/core/gs_profiler_budget.gd::owner_of::hot_gdscript	10
@@ -37,7 +36,6 @@ addons/gs_profiler/core/gs_profiler_context.gd::launch::hot_gdscript	13
 addons/gs_profiler/core/gs_profiler_context.gd::lines::hot_gdscript	15
 addons/gs_profiler/core/gs_profiler_context.gd::machine::hot_gdscript	20
 addons/gs_profiler/core/gs_profiler_counts.gd::add::hot_gdscript	2
-addons/gs_profiler/core/gs_profiler_counts.gd::begin::hot_gdscript	3
 addons/gs_profiler/core/gs_profiler_counts.gd::end::hot_gdscript	6
 addons/gs_profiler/core/gs_profiler_counts.gd::peek::hot_gdscript	5
 addons/gs_profiler/core/gs_profiler_gpu_time.gd::_describe::hot_gdscript	2
@@ -45,11 +43,9 @@ addons/gs_profiler/core/gs_profiler_gpu_time.gd::add_pass::hot_gdscript	3
 addons/gs_profiler/core/gs_profiler_gpu_time.gd::add_viewport::hot_gdscript	3
 addons/gs_profiler/core/gs_profiler_gpu_time.gd::apportion::hot_gdscript	9
 addons/gs_profiler/core/gs_profiler_gpu_time.gd::available::hot_gdscript	1
-addons/gs_profiler/core/gs_profiler_gpu_time.gd::begin::hot_gdscript	15
 addons/gs_profiler/core/gs_profiler_gpu_time.gd::forget_freed::hot_gdscript	4
 addons/gs_profiler/core/gs_profiler_gpu_time.gd::sample::hot_gdscript	27
 addons/gs_profiler/core/gs_profiler_loads.gd::add::hot_gdscript	5
-addons/gs_profiler/core/gs_profiler_loads.gd::begin::hot_gdscript	4
 addons/gs_profiler/core/gs_profiler_loads.gd::end::hot_gdscript	6
 addons/gs_profiler/core/gs_profiler_loads.gd::now::hot_gdscript	1
 addons/gs_profiler/core/gs_profiler_metrics.gd::_read::hot_gdscript	14
@@ -57,7 +53,6 @@ addons/gs_profiler/core/gs_profiler_metrics.gd::frame::hot_gdscript	8
 addons/gs_profiler/core/gs_profiler_metrics.gd::memory::hot_gdscript	8
 addons/gs_profiler/core/gs_profiler_metrics.gd::net::hot_gdscript	11
 addons/gs_profiler/core/gs_profiler_net_cost.gd::add::hot_gdscript	11
-addons/gs_profiler/core/gs_profiler_net_cost.gd::begin::hot_gdscript	2
 addons/gs_profiler/core/gs_profiler_net_cost.gd::end::hot_gdscript	2
 addons/gs_profiler/core/gs_profiler_net_cost.gd::rows::hot_gdscript	13
 addons/gs_profiler/core/gs_profiler_perf_baseline.gd::diff::hot_gdscript	24
@@ -97,22 +92,17 @@ addons/gs_profiler/core/gs_profiler_report_text.gd::_timeline::hot_gdscript	30
 addons/gs_profiler/core/gs_profiler_report_text.gd::_tree::hot_gdscript	14
 addons/gs_profiler/core/gs_profiler_report_text.gd::_worst::hot_gdscript	13
 addons/gs_profiler/core/gs_profiler_report_text.gd::lines::hot_gdscript	29
-addons/gs_profiler/core/gs_profiler_session.gd::_add_render::hot_gdscript	18
-addons/gs_profiler/core/gs_profiler_session.gd::_add_timeline::hot_gdscript	27
-addons/gs_profiler/core/gs_profiler_session.gd::_churn_now::hot_gdscript	2
+addons/gs_profiler/core/gs_profiler_session.gd::_add_timeline::hot_gdscript	24
 addons/gs_profiler/core/gs_profiler_session.gd::_close_second::hot_gdscript	5
 addons/gs_profiler/core/gs_profiler_session.gd::_engine::hot_gdscript	28
 addons/gs_profiler/core/gs_profiler_session.gd::_growth::hot_gdscript	15
 addons/gs_profiler/core/gs_profiler_session.gd::_keep_worst::hot_gdscript	13
-addons/gs_profiler/core/gs_profiler_session.gd::_merge_queries::hot_gdscript	10
 addons/gs_profiler/core/gs_profiler_session.gd::_timeline_report::hot_gdscript	31
-addons/gs_profiler/core/gs_profiler_session.gd::add::hot_gdscript	40
-addons/gs_profiler/core/gs_profiler_session.gd::add_overhead::hot_gdscript	2
-addons/gs_profiler/core/gs_profiler_session.gd::begin::hot_gdscript	16
+addons/gs_profiler/core/gs_profiler_session.gd::add::hot_gdscript	8
+addons/gs_profiler/core/gs_profiler_session.gd::add_overhead::hot_gdscript	1
 addons/gs_profiler/core/gs_profiler_session.gd::folded::hot_gdscript	1
 addons/gs_profiler/core/gs_profiler_session.gd::render_detail_keys::hot_gdscript	6
 addons/gs_profiler/core/gs_profiler_session.gd::stats_of::hot_gdscript	9
-addons/gs_profiler/core/gs_profiler_signals.gd::begin::hot_gdscript	2
 addons/gs_profiler/core/gs_profiler_signals.gd::emitted::hot_gdscript	3
 addons/gs_profiler/core/gs_profiler_signals.gd::end::hot_gdscript	2
 addons/gs_profiler/core/gs_profiler_signals.gd::note::hot_gdscript	10

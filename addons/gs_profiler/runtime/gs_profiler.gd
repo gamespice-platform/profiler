@@ -19,6 +19,8 @@ const MENU_ACTION := &"profiler_menu"
 # profiler and its UI in one script loop, which Godot 4.7 never frees.
 const _OVERLAY_PATH := "res://addons/gs_profiler/ui/gs_profiler_overlay.gd"
 const _PANEL_PATH := "res://addons/gs_profiler/ui/gs_profiler_panel.gd"
+## Each phase's average ms with nothing measured.
+const NO_PHASES := {"physics": 0.0, "script": 0.0, "render": 0.0, "wait": 0.0}
 const _WINDOW_PATH := "res://addons/gs_profiler/ui/gs_profiler_window.gd"
 
 ## A frame over budget, attributed: {t, ms, cause, what, hints, period, physics, script, render, wait, systems}.
@@ -49,9 +51,8 @@ var _periods := {}
 var _all_period := GSProfilerPeriod.new()
 var _last_warn := {}
 var _suppressed := {}
-var _averages := preload("../core/gs_profiler_averages.gd").new()
-var _avg_phases := {"physics": 0.0, "script": 0.0, "render": 0.0, "wait": 0.0}
-var _avg_ms := 0.0
+## gs-sim's GSSimFrameAverages: the watched averages and a recording's sums. Without the library they stay zero.
+var _averages: Object = ClassDB.instantiate(&"GSSimFrameAverages") if ClassDB.class_exists(&"GSSimFrameAverages") else null
 var _spikes_seen := 0
 var _last_spike: Dictionary = {}
 var _by_cause := {}
@@ -61,10 +62,7 @@ var _rec_started_usec := 0
 var _rec_seconds := 0.0
 var _unlimited := false
 var _gpu: GSProfilerGpuTime = null
-var _rec_frames := PackedFloat32Array()
 var _rec_spikes: Array = []
-var _rec_systems := {}
-var _rec_phases := {}
 var _rec_samples: Array = []
 var _next_sample_usec := 0
 var _last_saved := ""
@@ -152,10 +150,9 @@ func start_recording(seconds: float = 0.0, open_ended: bool = false) -> GSResult
 	_rec_seconds = 0.0 if open_ended else (seconds if seconds > 0.0 else config.record_seconds)
 	_recording = true
 	_rec_started_usec = Time.get_ticks_usec()
-	_rec_frames = PackedFloat32Array()
 	_rec_spikes = []
-	_rec_systems = {}
-	_rec_phases = {"physics": 0.0, "script": 0.0, "render": 0.0, "wait": 0.0}
+	if _averages != null:
+		_averages.call(&"begin")
 	_rec_samples = []
 	_next_sample_usec = 0
 	_session = GSProfilerSession.new()
@@ -223,7 +220,7 @@ func stop_recording() -> GSResult:
 	if _session != null:
 		_session.counts = GSProfilerCounts.end()
 	if _scripts != null:
-		_script_report = _scripts.stop(config.script_top if config.script_top > 0 else GSProfilerScripts.DEFAULT_TOP, _rec_frames.size(),
+		_script_report = _scripts.stop(config.script_top if config.script_top > 0 else GSProfilerScripts.DEFAULT_TOP, _recorded_frames().size(),
 			GSProfilerConfig.parse_buckets(config.script_buckets))
 		_scripts = null
 	if config.census and not _census_start.is_empty():
@@ -287,12 +284,18 @@ func build_report() -> Dictionary:
 		meta["script_functions"] = _script_report
 	if not _census.is_empty():
 		meta["census"] = _census
-	var report := GSProfilerReport.build(_rec_frames, _rec_spikes, _rec_systems, _rec_phases, meta)
+	var report := GSProfilerReport.build(_recorded_frames(), _rec_spikes, _averages.call(&"recorded_systems") if _averages != null else {},
+		_averages.call(&"recorded_phases") if _averages != null else NO_PHASES, meta)
 	GSProfilerSession.attach_group_systems(report)
 	if config.suspects_top > 0:
 		GSProfilerSuspects.attach(report, config.suspects_top, config.unit_target_us)
 	GSProfilerCatalog.strip(report, config)
 	return report
+
+
+## Every frame's ms of the recording so far, or of the last one.
+func _recorded_frames() -> PackedFloat32Array:
+	return _averages.call(&"recorded_frames") if _averages != null else PackedFloat32Array()
 
 
 ## Adds a report key under [code]context[/code]: [param provider] returns a Dictionary (or any value) read when a
@@ -513,17 +516,17 @@ func recent_recordings(n: int = 8) -> Array[Dictionary]:
 ## The [param n] costliest systems, smoothed: [{system, ms}]; engine phases fill in when no system reports.
 func top_costs(n: int = 6) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
-	for s: Variant in _averages.by_system:
-		out.append({"system": String(s), "ms": _averages.by_system[s]})
-	for p: String in _avg_phases:
-		out.append({"system": "engine." + p, "ms": _avg_phases[p]})
+	var costs: Variant = _averages.call(&"systems") if _averages != null else {}  # perf-lint: allow dynamic_call gs-sim by name, when the overlay redraws
+	for p: String in NO_PHASES:
+		costs["engine." + p] = phase_ms()[p]
+	out.assign(costs.keys().map(func(s: String) -> Dictionary: return {"system": s, "ms": costs[s]}))
 	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.ms > b.ms)
 	return out.slice(0, n)
 
 
 ## Smoothed engine phases in ms: {physics, script, render, wait}; zero until watching.
 func phase_ms() -> Dictionary:
-	return _avg_phases.duplicate()
+	return _averages.call(&"phases") if _averages != null else NO_PHASES.duplicate()  # perf-lint: allow dynamic_call gs-sim by name, when the overlay redraws
 
 
 ## Spikes seen per cause since start: {cause: {spikes, worst_ms, period}}.
@@ -537,7 +540,7 @@ func spikes_by_cause() -> Dictionary:
 
 ## Smoothed frame time in ms, spikes seen, the last spike and the repeating beat, for the overlay.
 func status() -> Dictionary:
-	return {"ms": _avg_ms, "spikes": _spikes_seen, "last": _last_spike,
+	return {"ms": _averages.call(&"frame_ms") if _averages != null else 0.0, "spikes": _spikes_seen, "last": _last_spike,  # perf-lint: allow dynamic_call gs-sim by name, when a readout asks
 		"period": GSProfilerPeriod.describe_found(_all_period.detect()), "recording": _recording,
 		"elapsed_s": elapsed_s(), "budget_ms": config.budget_ms}
 
@@ -630,7 +633,7 @@ func describe() -> String:
 
 func describe_lines() -> PackedStringArray:
 	var out := PackedStringArray([describe()])
-	out.append("  frame %.1f ms (budget %.1f)" % [_avg_ms, config.budget_ms])
+	out.append("  frame %.1f ms (budget %.1f)" % [status().ms, config.budget_ms])
 	for row in top_costs(config.overlay_top):
 		out.append("  %-28s %.2f ms" % [row.system, row.ms])
 	var ex := extras()
@@ -696,28 +699,10 @@ func _show_overlay(on: bool) -> void:
 func _on_frame(rec: Dictionary) -> void:
 	var t0 := Time.get_ticks_usec()
 	var ms: float = rec.get("ms", 0.0)
-	var k := 0.1
-	_avg_ms = lerpf(_avg_ms, ms, k)
-	for p: String in _avg_phases:
-		_avg_phases[p] = lerpf(_avg_phases[p], float(rec.get(p, 0.0)), k)
-	var systems: Dictionary = rec.get("systems", {})
-	_averages.step(systems, k)
+	if _averages != null:
+		_averages.call(&"step", rec, _recording)  # perf-lint: allow dynamic_call gs-sim by name, once a frame while watching
 	if _recording:
-		_rec_frames.append(ms)
 		frame_recorded.emit(rec)
-		for p: String in _rec_phases:
-			_rec_phases[p] += float(rec.get(p, 0.0))
-		for s: Variant in systems:
-			if not _rec_systems.has(s):
-				_rec_systems[s] = {"ms": 0.0, "calls": 0, "worst_ms": 0.0, "what": ""}
-			var row: Dictionary = _rec_systems[s]
-			var r: Dictionary = systems[s]
-			row.ms += float(r.ms)
-			row.calls += int(r.calls)
-			if float(r.worst_ms) >= float(row.worst_ms):
-				row.worst_ms = r.worst_ms
-				if String(r.get("what", "")) != "":
-					row.what = r.what
 	if _recording and config.sample_hz > 0.0 and sampler.is_valid() and Time.get_ticks_usec() >= _next_sample_usec:
 		_next_sample_usec = Time.get_ticks_usec() + int(1.0e6 / config.sample_hz)
 		var row: Variant = sampler.call()
@@ -728,8 +713,7 @@ func _on_frame(rec: Dictionary) -> void:
 		_on_spike(rec)
 	if _recording and _session != null:
 		_session.add(rec, _ticks.take() if _ticks != null else PackedInt64Array())
-		var spent := Time.get_ticks_usec() - t0
-		_session.add_overhead(spent)
+		var spent := _session.add_overhead(t0)
 		# The new frame pays for reading the last one: named, so a span around `process_frame` does not pass it off as the game.
 		GSFrameCost.span(&"profiler.on_frame", t0, spent)
 	if _recording and _gpu != null:

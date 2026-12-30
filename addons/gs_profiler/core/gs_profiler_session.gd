@@ -129,23 +129,6 @@ static func render_detail_keys() -> PackedStringArray:
 	return out
 
 
-## Adds one GSHitchLog record and the physics ticks stamped in its window ([method GSProfilerTicks.take]).
-func add(rec: Dictionary, ticks: PackedInt64Array) -> void:
-	if _log == null:
-		return
-	var flags: int = _log.call(&"add", rec, ticks.size() / 2)  # perf-lint: allow dynamic_call gs-sim by name, once a recorded frame
-	var flat := tree.add_frame(rec, ticks)
-	if flags & 1:
-		_add_timeline(rec, flat)
-	if flags & 2:
-		_keep_worst(rec, ticks.size() / 2, flat)
-
-
-## Charges the profiler's own work since [param from_usec] to the recording and returns it in microseconds.
-func add_overhead(from_usec: int) -> int:
-	return 0 if _log == null else _log.call(&"charge", from_usec)  # perf-lint: allow dynamic_call gs-sim by name, once a recorded frame
-
-
 ## Copies what the log holds into the variables the report is built from.
 func _read_log() -> void:
 	if _log == null:

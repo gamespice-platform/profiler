@@ -25,6 +25,7 @@ var _pass_max: Dictionary = {}
 var _pass_n: Dictionary = {}
 var _frames := 0
 var _gpu_frames := 0
+var _watch: RefCounted = GSNativeHooks.make(&"GSSimFrameWatch", "no GPU times")
 
 
 ## True when this build can measure passes at all (a RenderingDevice exists: Forward+ or Mobile on a real display).
@@ -58,34 +59,10 @@ func begin(root: Node, main: RID) -> void:
 
 
 ## Reads this frame's numbers. Call once per frame after the frame's render.
+# native-twin: GSSimFrameWatch.sample_gpu
 func sample() -> void:
-	_frames += 1
-	var gone := false
-	for i in viewports.size():
-		var v := viewports[i]
-		var rid: RID = v.rid
-		var node: int = v.node
-		if node != 0 and not is_instance_id_valid(node):
-			gone = true
-			continue
-		if not rid.is_valid():
-			continue
-		var n: String = v.name
-		_vp_cpu[n] = float(_vp_cpu.get(n, 0.0)) + RenderingServer.viewport_get_measured_render_time_cpu(rid)
-		_vp_gpu[n] = float(_vp_gpu.get(n, 0.0)) + RenderingServer.viewport_get_measured_render_time_gpu(rid)
-	if gone:
-		forget_freed()
-	if _rd == null:
-		return
-	var count := _rd.get_captured_timestamps_count()
-	if count < 2:
-		return
-	_gpu_frames += 1
-	var prev := _rd.get_captured_timestamp_gpu_time(0)
-	for i in range(1, count):
-		var t := _rd.get_captured_timestamp_gpu_time(i)
-		add_pass(_rd.get_captured_timestamp_name(i), float(t - prev) / 1.0e6)
-		prev = t
+	if _watch != null:
+		_watch.sample_gpu(self)
 
 
 ## Drops the viewports whose SubViewport was freed since [method begin] (their totals stay in the report).

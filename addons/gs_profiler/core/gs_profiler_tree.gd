@@ -28,34 +28,16 @@ var max_us := PackedInt64Array()
 ## gs-sim's GSSimFrameTree: it does [method add_frame]'s work and holds the sums, copied into the arrays above when a
 ## report is read ([method _pull]). Without the library there is no tree.
 var _native: Object = ClassDB.instantiate(&"GSSimFrameTree") if ClassDB.class_exists(&"GSSimFrameTree") else null
+var _watch: RefCounted = GSNativeHooks.make(&"GSSimFrameWatch", "a recording has no tree")
 var _stale := false
 var _span_names: Array = []
 
 
 ## Adds one frame. [param rec] is a GSHitchLog record (usec, events); [param ticks] the frame's physics ticks
 ## as pairs [tick start, scripts end] (0 when the end was not seen). Returns the frame flat as pid, incl, excl, calls.
+# native-twin: GSSimFrameWatch.add_tree
 func add_frame(rec: Dictionary, ticks: PackedInt64Array) -> PackedInt64Array:
-	var w: PackedInt64Array = rec.get("usec", PackedInt64Array())
-	if w.size() < 5 or w[0] <= 0 or w[4] <= w[0]:
-		return PackedInt64Array()
-	var ev: Dictionary = rec.get("events", {})
-	_span_names = ev.get("names", _span_names)
-	var events: PackedInt64Array = ev.get("events", PackedInt64Array())
-	return PackedInt64Array() if _native == null else _add_native(w, events, ticks)
-
-
-func _add_native(w: PackedInt64Array, events: PackedInt64Array, ticks: PackedInt64Array) -> PackedInt64Array:
-	var flat: PackedInt64Array = _native.call(&"add_frame", w, events, ticks)  # perf-lint: allow dynamic_call gs-sim by name, once a recorded frame
-	if flat.is_empty():
-		return flat
-	frames += 1
-	_stale = true
-	var known := paths.size()
-	if int(_native.call(&"size")) > known:  # perf-lint: allow dynamic_call once a recorded frame
-		var links: PackedInt64Array = _native.call(&"links", known)  # perf-lint: allow dynamic_call only when a new path appears
-		for i in range(0, links.size(), 2):
-			_name_node(links[i], links[i + 1])
-	return flat
+	return PackedInt64Array() if _watch == null else _watch.add_tree(self, rec, ticks)
 
 
 ## Copies the native sums into the public arrays, if frames were added since the last time.

@@ -44,7 +44,6 @@ addons/gs_profiler/core/gs_profiler_gpu_time.gd::add_viewport::hot_gdscript	3
 addons/gs_profiler/core/gs_profiler_gpu_time.gd::apportion::hot_gdscript	9
 addons/gs_profiler/core/gs_profiler_gpu_time.gd::available::hot_gdscript	1
 addons/gs_profiler/core/gs_profiler_gpu_time.gd::forget_freed::hot_gdscript	4
-addons/gs_profiler/core/gs_profiler_gpu_time.gd::sample::hot_gdscript	27
 addons/gs_profiler/core/gs_profiler_loads.gd::add::hot_gdscript	5
 addons/gs_profiler/core/gs_profiler_loads.gd::end::hot_gdscript	6
 addons/gs_profiler/core/gs_profiler_loads.gd::now::hot_gdscript	1
@@ -98,8 +97,6 @@ addons/gs_profiler/core/gs_profiler_session.gd::_engine::hot_gdscript	28
 addons/gs_profiler/core/gs_profiler_session.gd::_growth::hot_gdscript	15
 addons/gs_profiler/core/gs_profiler_session.gd::_keep_worst::hot_gdscript	13
 addons/gs_profiler/core/gs_profiler_session.gd::_timeline_report::hot_gdscript	31
-addons/gs_profiler/core/gs_profiler_session.gd::add::hot_gdscript	8
-addons/gs_profiler/core/gs_profiler_session.gd::add_overhead::hot_gdscript	1
 addons/gs_profiler/core/gs_profiler_session.gd::folded::hot_gdscript	1
 addons/gs_profiler/core/gs_profiler_session.gd::render_detail_keys::hot_gdscript	6
 addons/gs_profiler/core/gs_profiler_session.gd::stats_of::hot_gdscript	9
@@ -120,10 +117,8 @@ addons/gs_profiler/core/gs_profiler_trace_art.gd::parse::hot_gdscript	17
 addons/gs_profiler/core/gs_profiler_trace_art.gd::svg::hot_gdscript	25
 addons/gs_profiler/core/gs_profiler_trace_art.gd::thumbnail::hot_gdscript	13
 addons/gs_profiler/core/gs_profiler_trace_art.gd::write::hot_gdscript	11
-addons/gs_profiler/core/gs_profiler_tree.gd::_add_native::hot_gdscript	11
 addons/gs_profiler/core/gs_profiler_tree.gd::_name_node::hot_gdscript	3
 addons/gs_profiler/core/gs_profiler_tree.gd::_pull::hot_gdscript	8
-addons/gs_profiler/core/gs_profiler_tree.gd::add_frame::hot_gdscript	38
 addons/gs_profiler/core/gs_profiler_tree.gd::folded::hot_gdscript	6
 addons/gs_profiler/core/gs_profiler_tree.gd::frame_rows::hot_gdscript	5
 addons/gs_profiler/core/gs_profiler_tree.gd::percentile::hot_gdscript	10

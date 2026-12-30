@@ -51,6 +51,8 @@ var _periods := {}
 var _all_period := GSProfilerPeriod.new()
 var _last_warn := {}
 var _suppressed := {}
+## gs-sim's GSSimFrameWatch: it takes every measured frame.
+var _watch: RefCounted = GSNativeHooks.make(&"GSSimFrameWatch", "the profiler measures nothing")
 ## gs-sim's GSSimFrameAverages: the watched averages and a recording's sums. Without the library they stay zero.
 var _averages: Object = ClassDB.instantiate(&"GSSimFrameAverages") if ClassDB.class_exists(&"GSSimFrameAverages") else null
 var _spikes_seen := 0
@@ -656,10 +658,10 @@ func _set_from_console(text: Variant, key: String) -> Variant:
 
 func _apply() -> void:
 	var want := config.enabled or config.overlay or _recording
-	if want and _hitch == null:
+	if want and _hitch == null and _watch != null:
 		_hitch = GSHitchLog.new()
 		_hitch.keep = 64
-		_hitch.frame_measured.connect(_on_frame)
+		_hitch.frame_measured.connect(_watch.frame.bind(self))
 		_hitch.start(get_tree())
 		GSLog.debug(CHANNEL, "watching frames, budget %.1f ms" % config.budget_ms)
 	elif not want and _hitch != null:
@@ -675,7 +677,7 @@ func _apply() -> void:
 	_all_period.min_spikes = config.period_min_spikes
 	_show_overlay(config.overlay)
 	if _overlay != null:
-		_overlay.call(&"apply_look")
+		_overlay.apply_look()
 
 
 func _stop_watch() -> void:
@@ -694,34 +696,6 @@ func _show_overlay(on: bool) -> void:
 	elif not on and _overlay != null:
 		_overlay.queue_free()
 		_overlay = null
-
-
-func _on_frame(rec: Dictionary) -> void:
-	var t0 := Time.get_ticks_usec()
-	var ms: float = rec.get("ms", 0.0)
-	if _averages != null:
-		_averages.call(&"step", rec, _recording)  # perf-lint: allow dynamic_call gs-sim by name, once a frame while watching
-	if _recording:
-		frame_recorded.emit(rec)
-	if _recording and config.sample_hz > 0.0 and sampler.is_valid() and Time.get_ticks_usec() >= _next_sample_usec:
-		_next_sample_usec = Time.get_ticks_usec() + int(1.0e6 / config.sample_hz)
-		var row: Variant = sampler.call()
-		if row is Dictionary:
-			(row as Dictionary)["t"] = snappedf(elapsed_s(), 0.001)
-			_rec_samples.append(row)
-	if ms >= config.budget_ms:
-		_on_spike(rec)
-	if _recording and _session != null:
-		_session.add(rec, _ticks.take() if _ticks != null else PackedInt64Array())
-		var spent := _session.add_overhead(t0)
-		# The new frame pays for reading the last one: named, so a span around `process_frame` does not pass it off as the game.
-		GSFrameCost.span(&"profiler.on_frame", t0, spent)
-	if _recording and _gpu != null:
-		_gpu.sample()
-	if _recording and not _unlimited and not _stop_pending and elapsed_s() >= _rec_seconds:
-		# Deferred: stopping disconnects the hitch log that is emitting this.
-		_stop_pending = true
-		_finish_recording.call_deferred()
 
 
 func _finish_recording() -> void:

@@ -1,6 +1,6 @@
 @icon("res://addons/gs_profiler/icon.svg")
 class_name GSProfiler
-extends Node
+extends GSSimProfilerNode
 
 ## Watches every frame, names the system behind each over budget, spots spikes on a fixed beat and
 ## records reports. Off until profiler_enabled 1; [method bind_console] adds the profiler_* vars.
@@ -460,16 +460,6 @@ func is_menu_open() -> bool:
 ## Opens the options window over the game, or closes it when up. True when it is now open.
 func toggle_menu() -> bool:
 	return bool(load(_WINDOW_PATH).toggle(self))
-
-
-func _input(event: InputEvent) -> void:
-	if event.is_action_pressed(MENU_ACTION, false, true):
-		get_viewport().set_input_as_handled()
-		var _open := toggle_menu()
-	elif event.is_action_pressed(CAPTURE_ACTION, false, true):
-		var res := toggle_capture()
-		if not res.ok:
-			GSLog.warn(CHANNEL, "capture: %s" % res.error.message)
 
 
 ## Compares two recordings (JSON paths); with none, the two newest. The value is the text lines.

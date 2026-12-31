@@ -1,5 +1,5 @@
 class_name GSProfilerTicks
-extends Node
+extends GSSimProfilerTicksNode
 
 ## Stamps each physics tick: its start at SceneTree.physics_frame and the end of every script's
 ## _physics_process, by running last of all. What follows the end, up to the next tick, is the engine's step.
@@ -26,11 +26,6 @@ func _ready() -> void:
 func _exit_tree() -> void:
 	if _stamps != null:
 		get_tree().physics_frame.disconnect(Callable(_stamps, &"begin"))
-
-
-# native-twin: GSSimTickStamps.end
-func _physics_process(_delta: float) -> void:
-	_stamps.end()
 
 
 ## The ticks stamped since the last call, and forgets them.

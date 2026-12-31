@@ -1,5 +1,5 @@
 class_name GSProfilerWindow
-extends CanvasLayer
+extends GSSimProfilerWindowNode
 
 ## The profiler's options as a window over the running game (Shift+F10 or profiler_menu): the same panel as the
 ## settings menu, reachable while playing. It is a gs_pointer_modal, so game clients leave the mouse free while it is up.
@@ -139,12 +139,3 @@ func _exit_tree() -> void:
 
 
 # hot-script: menu input of the open options window only
-func _input(event: InputEvent) -> void:
-	if _open and event is InputEventMouseMotion:
-		var over := _frame.get_global_rect().has_point((event as InputEventMouseMotion).position)
-		if over != _hovered:
-			_hovered = over
-			_apply_opacity()
-	if _open and event.is_action_pressed(&"ui_cancel"):
-		get_viewport().set_input_as_handled()
-		close_menu()

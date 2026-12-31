@@ -1,5 +1,5 @@
 class_name GSProfilerCatalogView
-extends CanvasLayer
+extends GSSimProfilerCatalogNode
 
 ## A full-window list of everything the profiler records: each setting, whether it is on, what it adds to the report and what
 ## it costs. Built from [GSProfilerCatalog]; closes with its button or Escape.
@@ -37,12 +37,6 @@ func _ready() -> void:
 	close_button.text = "Close"
 	close_button.pressed.connect(queue_free)
 	box.add_child(close_button)
-
-
-func _unhandled_key_input(event: InputEvent) -> void:
-	if event.is_action_pressed(&"ui_cancel"):
-		queue_free()
-		get_viewport().set_input_as_handled()
 
 
 ## The whole list as text for [param config].

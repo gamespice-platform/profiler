@@ -41,23 +41,22 @@ signal recording_finished(result: GSResult)
 ## Registers this node as [constant SERVICE] so menus and tools find it without a path.
 @export var register_as_service: bool = true
 
+## gs-sim's GSSimProfilerMetrics: takes the samples of a recording natively.
+var _metrics: RefCounted = GSNativeHooks.make(&"GSSimProfilerMetrics", "a recording has no metric samples")
 ## Returns one metrics sample (a Dictionary) for a recording, taken profiler_sample_hz times a second.
 ## The default is memory and object counts; [GSProfilerServer] adds network, players and bots.
-var sampler: Callable = GSProfilerMetrics.memory
+var sampler: Callable = default_sampler()
 
 var _hitch: GSHitchLog = null
 var _overlay: CanvasLayer = null
-var _periods := {}
-var _all_period := GSProfilerPeriod.new()
-var _last_warn := {}
-var _suppressed := {}
+## gs-sim's GSSimSpikeTally: the frame watch gives it every spike, and it holds the counts and beats per cause.
+var _spikes: RefCounted = GSNativeHooks.make(&"GSSimSpikeTally", "spikes are not counted")
+## gs-sim's GSSimNodeTraffic of the running recording, connected to the tree's node signals.
+var _nodes: RefCounted = null
 ## gs-sim's GSSimFrameWatch: it takes every measured frame.
 var _watch: RefCounted = GSNativeHooks.make(&"GSSimFrameWatch", "the profiler measures nothing")
 ## gs-sim's GSSimFrameAverages: the watched averages and a recording's sums. Without the library they stay zero.
 var _averages: Object = ClassDB.instantiate(&"GSSimFrameAverages") if ClassDB.class_exists(&"GSSimFrameAverages") else null
-var _spikes_seen := 0
-var _last_spike: Dictionary = {}
-var _by_cause := {}
 
 var _recording := false
 var _rec_started_usec := 0
@@ -172,9 +171,7 @@ func start_recording(seconds: float = 0.0, open_ended: bool = false) -> GSResult
 	GSProfilerNetCost.begin()
 	GSProfilerSignals.begin()
 	GSProfilerLoads.begin(config.perf_load_min_ms)
-	if not get_tree().node_added.is_connected(_on_node_added):
-		get_tree().node_added.connect(_on_node_added)
-		get_tree().node_removed.connect(_on_node_removed)
+	_hook_nodes()
 	_context = _read_context()
 	for h in _hooks:
 		(h.begin as Callable).call()
@@ -274,7 +271,7 @@ func build_report() -> Dictionary:
 	var meta := {
 		"budget_ms": config.budget_ms, "seconds": _rec_seconds,
 		"scene": scene.scene_file_path if scene != null else "",
-		"period": GSProfilerPeriod.describe_found(_all_period.detect()),
+		"period": GSProfilerPeriod.describe_found(period_of()),
 		"sample_hz": config.sample_hz, "samples": _rec_samples, "deep": _deep}
 	if _session != null:
 		if _recording:
@@ -378,20 +375,20 @@ static func census_diff(a: Dictionary, b: Dictionary) -> Dictionary:
 	return GSProfilerCensus.diff(a, b)
 
 
-func _on_node_added(_node: Node) -> void:
-	if _session != null:
-		_session.nodes_added += 1
-
-
-func _on_node_removed(_node: Node) -> void:
-	if _session != null:
-		_session.nodes_removed += 1
+func _hook_nodes() -> void:
+	_unhook_nodes()
+	_nodes = GSNativeHooks.make(&"GSSimNodeTraffic", "nodes added and removed are not counted")
+	_session.node_traffic = _nodes
+	if _nodes != null:
+		get_tree().node_added.connect(Callable(_nodes, &"enter"))
+		get_tree().node_removed.connect(Callable(_nodes, &"leave"))
 
 
 func _unhook_nodes() -> void:
-	if is_inside_tree() and get_tree().node_added.is_connected(_on_node_added):
-		get_tree().node_added.disconnect(_on_node_added)
-		get_tree().node_removed.disconnect(_on_node_removed)
+	if _nodes != null and is_inside_tree() and get_tree().node_added.is_connected(Callable(_nodes, &"enter")):
+		get_tree().node_added.disconnect(Callable(_nodes, &"enter"))
+		get_tree().node_removed.disconnect(Callable(_nodes, &"leave"))
+	_nodes = null
 
 
 ## The counter named by profiler_per_unit as {name, count}, or {} when none is set.
@@ -402,8 +399,7 @@ func _unit_counter() -> Dictionary:
 	for c: Dictionary in _counters:
 		if String(c.group) == unit_name:
 			return {"name": unit_name, "count": c.count}
-	var tree := get_tree()
-	return {"name": unit_name, "count": func() -> int: return tree.get_node_count_in_group(StringName(unit_name))}
+	return {"name": unit_name, "count": get_tree().get_node_count_in_group.bind(StringName(unit_name))}
 
 
 func _recording_counters() -> Array[Dictionary]:
@@ -523,26 +519,29 @@ func phase_ms() -> Dictionary:
 
 ## Spikes seen per cause since start: {cause: {spikes, worst_ms, period}}.
 func spikes_by_cause() -> Dictionary:
-	var out := {}
-	for c: String in _by_cause:
-		out[c] = _by_cause[c].duplicate()
-		out[c]["period"] = GSProfilerPeriod.describe_found(_periods[c].detect()) if _periods.has(c) else ""
-	return out
+	return _spikes.by_cause() if _spikes != null else {}
 
 
 ## Smoothed frame time in ms, spikes seen, the last spike and the repeating beat, for the overlay.
 func status() -> Dictionary:
-	return {"ms": _averages.call(&"frame_ms") if _averages != null else 0.0, "spikes": _spikes_seen, "last": _last_spike,  # perf-lint: allow dynamic_call gs-sim by name, when a readout asks
-		"period": GSProfilerPeriod.describe_found(_all_period.detect()), "recording": _recording,
+	return {"ms": _averages.call(&"frame_ms") if _averages != null else 0.0, "spikes": _spikes.seen() if _spikes != null else 0, "last": last_spike(),  # perf-lint: allow dynamic_call gs-sim by name, when a readout asks
+		"period": GSProfilerPeriod.describe_found(period_of()), "recording": _recording,
 		"elapsed_s": elapsed_s(), "budget_ms": config.budget_ms}
 
 
 ## The beat spikes blamed on [param cause] repeat on ("" for all), or {}.
 func period_of(cause: String = "") -> Dictionary:
-	if cause == "":
-		return _all_period.detect()
-	var p: GSProfilerPeriod = _periods.get(cause)
-	return p.detect() if p != null else {}
+	return _spikes.beat(cause) if _spikes != null else {}
+
+
+## The last spike as [signal spike] gave it, or {}.
+func last_spike() -> Dictionary:
+	return _spikes.last() if _spikes != null else {}
+
+
+## The [member sampler] a new profiler has: memory and object counts.
+func default_sampler() -> Callable:
+	return Callable(_metrics, &"sample") if _metrics != null else Callable()
 
 
 ## Shows or hides the overlay; the same as setting profiler_overlay.
@@ -619,8 +618,8 @@ func make_menu_panel(kit: Object = null) -> Control:
 
 
 func describe() -> String:
-	return "GSProfiler watching=%s recording=%s spikes=%d %s" % [is_watching(), _recording, _spikes_seen,
-		GSProfilerPeriod.describe_found(_all_period.detect())]
+	return "GSProfiler watching=%s recording=%s spikes=%d %s" % [is_watching(), _recording, status().spikes,
+		GSProfilerPeriod.describe_found(period_of())]
 
 
 func describe_lines() -> PackedStringArray:
@@ -631,8 +630,9 @@ func describe_lines() -> PackedStringArray:
 	var ex := extras()
 	for k: String in ex:
 		out.append("  %s: %s" % [k, GSProfilerContext.flat(ex[k])])
-	if not _last_spike.is_empty():
-		out.append("  last spike: " + GSProfilerReport.spike_line(_last_spike))
+	var last := last_spike()
+	if not last.is_empty():
+		out.append("  last spike: " + GSProfilerReport.spike_line(last))
 	return out
 
 
@@ -660,11 +660,8 @@ func _apply() -> void:
 		_hitch.threshold_ms = config.budget_ms
 	GSFrameCost.enabled = want
 	GSFrameCost.trace = want and _recording and config.trace
-	for c: Variant in _periods:
-		_periods[c].tolerance = config.period_tolerance
-		_periods[c].min_spikes = config.period_min_spikes
-	_all_period.tolerance = config.period_tolerance
-	_all_period.min_spikes = config.period_min_spikes
+	if _spikes != null:
+		_spikes.limits(config.period_tolerance, config.period_min_spikes)
 	_show_overlay(config.overlay)
 	if _overlay != null:
 		_overlay.apply_look()
@@ -694,35 +691,8 @@ func _finish_recording() -> void:
 		var _r := stop_recording()
 
 
-func _on_spike(rec: Dictionary) -> void:
-	var info := attribute(rec)
-	var cause: String = info.cause
-	_spikes_seen += 1
-	_all_period.add(info.t)
-	if not _periods.has(cause):
-		var p := GSProfilerPeriod.new()
-		p.tolerance = config.period_tolerance
-		p.min_spikes = config.period_min_spikes
-		_periods[cause] = p
-	_periods[cause].add(info.t)
-	info.period = GSProfilerPeriod.describe_found(_periods[cause].detect())
-	_last_spike = info
-	var tally: Dictionary = _by_cause.get(cause, {"spikes": 0, "worst_ms": 0.0})
-	tally.spikes += 1
-	tally.worst_ms = maxf(tally.worst_ms, info.ms)
-	_by_cause[cause] = tally
-	if _recording:
-		_rec_spikes.append(info)
-	spike.emit(info)
-	if not config.enabled:
-		return
-	var now := Time.get_ticks_msec() / 1000.0
-	if now - float(_last_warn.get(cause, -1.0e9)) < config.warn_every_s:
-		_suppressed[cause] = int(_suppressed.get(cause, 0)) + 1
-		return
-	var skipped: int = _suppressed.get(cause, 0)
-	_last_warn[cause] = now
-	_suppressed[cause] = 0
+## Logs a spike; GSSimSpikeTally calls it at most once per cause every profiler_warn_every_s, with the [param skipped] since.
+func _warn_spike(info: Dictionary, skipped: int) -> void:
 	GSLog.warn(CHANNEL, "frame %.1f ms over %.1f ms budget: %s%s" % [info.ms, config.budget_ms,
 		GSProfilerReport.spike_line(info), (" (+%d more since last)" % skipped) if skipped > 0 else ""],
-		{"cause": cause, "ms": info.ms, "period": info.period})
+		{"cause": info.cause, "ms": info.ms, "period": info.period})

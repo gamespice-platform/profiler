@@ -5,17 +5,6 @@ extends RefCounted
 ## under engine roots: frame > process | render | wait | physics > scripts | step (one scripts and step per tick).
 ## Paths are ";"-joined names, so [method folded] is flamegraph-ready as it is.
 
-const ROOTS: Array[String] = ["frame", "physics", "scripts", "step", "process", "render", "wait"]
-const FRAME := 0
-const PHYSICS := 1
-const SCRIPTS := 2
-const STEP := 3
-const PROCESS := 4
-const RENDER := 5
-const WAIT := 6
-## Traced span names have keys from here up; below are [constant ROOTS].
-const OFFSET := 16
-
 var frames := 0
 var paths := PackedStringArray()
 var parents := PackedInt32Array()
@@ -50,12 +39,6 @@ func _pull() -> void:
 	calls = _native.call(&"totals", 2)  # perf-lint: allow dynamic_call when a report is read
 	max_us = _native.call(&"totals", 3)  # perf-lint: allow dynamic_call when a report is read
 	present = _native.call(&"totals", 4)  # perf-lint: allow dynamic_call when a report is read
-
-
-func _name_node(ppid: int, key: int) -> void:
-	var name := ROOTS[key] if key < OFFSET else String(_span_names[key - OFFSET]) if key - OFFSET < _span_names.size() else "?"
-	var _a := paths.append(name if ppid < 0 else paths[ppid] + ";" + name)  # perf-lint: allow string_build once a new path
-	var _b := parents.append(ppid)
 
 
 ## The [param p]th percentile (0..1) of node [param id]'s per-frame inclusive ms over every frame.
@@ -94,15 +77,6 @@ func rows(min_ms: float = 0.0) -> Array[Dictionary]:
 		list.sort_custom(func(a: int, b: int) -> bool: return incl_us[a] < incl_us[b])
 		for c: int in list:
 			todo.append([c, int(top[1]) + 1])
-	return out
-
-
-## One frame from [method add_frame]'s flat value as rows {path, ms, self_ms, calls}, in path order.
-func frame_rows(flat: PackedInt64Array) -> Array[Dictionary]:
-	var out: Array[Dictionary] = []
-	for i in range(0, flat.size(), 4):
-		out.append({"path": paths[flat[i]], "ms": flat[i + 1] / 1000.0, "self_ms": flat[i + 2] / 1000.0, "calls": flat[i + 3]})
-	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.path < b.path)
 	return out
 
 

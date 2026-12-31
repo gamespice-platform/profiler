@@ -27,7 +27,8 @@ var _console: Object = null
 var _server: Object = null
 var _query: Object = null
 var _cvar_names := PackedStringArray()
-var _net := GSProfilerMetrics.new()
+## gs-sim's GSSimProfilerMetrics: a recording's sampler here, reading memory, the server's peer, players and bots.
+var _metrics: RefCounted = GSNativeHooks.make(&"GSSimProfilerMetrics", "a server recording has no metric samples")
 
 
 ## Registers the commands and cvars on [param console] and a query provider on [param query]; null ones are found in [GSRegistry].
@@ -51,7 +52,9 @@ func install(p: GSProfiler, console: Object = null, server: Object = null, query
 	var res: Variant = _console.call(&"add_source", self, PERMISSION)
 	if res is GSResult and not (res as GSResult).ok:
 		return (res as GSResult).wrap("registering sv_profiler_*")
-	profiler.sampler = sample
+	if _metrics != null:
+		_metrics.serve(_server, _server if _server is Node else self)
+		profiler.sampler = Callable(_metrics, &"sample")
 	if _query != null and _query.has_method(&"add_provider"):
 		var q: Variant = _query.call(&"add_provider", self)
 		if q is GSResult and not (q as GSResult).ok:
@@ -74,7 +77,7 @@ func uninstall() -> void:
 	if _query != null and is_instance_valid(_query) and _query.has_method(&"remove_provider"):
 		_query.call(&"remove_provider", self)
 	if profiler != null and is_instance_valid(profiler):
-		profiler.sampler = GSProfilerMetrics.memory
+		profiler.sampler = profiler.default_sampler()
 		if profiler.config != null:
 			profiler.config.profile_prefix = "profile-"
 			profiler.config.perf_prefix = "perf-"
@@ -148,23 +151,13 @@ func frame() -> Dictionary:
 
 ## Bytes and rates in and out on the server's peer, and the players and bots on it.
 func net() -> Dictionary:
-	var out := _net.net(_peer())
-	out["players"] = int(_server.call(&"player_count")) if _server != null and _server.has_method(&"player_count") else 0
-	out["bots"] = _bots()
-	return out
+	return _metrics.served() if _metrics != null else {}
 
 
 ## Every metric in one dictionary: frame, memory, net, status, spikes per cause and the top systems.
 func metrics() -> Dictionary:
 	return {"frame": frame(), "memory": GSProfilerMetrics.memory(), "net": net(), "status": status(),
 		"hitches": profiler.spikes_by_cause(), "systems": profiler.top_costs(10)}
-
-
-## The sampler a recording calls on a server: memory, net, players and bots.
-func sample() -> Dictionary:
-	var out := GSProfilerMetrics.memory()
-	out.merge(net())
-	return out
 
 
 func hitch_lines() -> PackedStringArray:
@@ -208,23 +201,6 @@ func _contribute(snapshot: Object) -> void:
 	var m := GSProfilerMetrics.memory()
 	snapshot.call(&"contribute_game", {"profiler_ms": snappedf(s.ms, 0.1), "profiler_spikes": s.spikes,
 		"profiler_period": s.period, "profiler_static_mb": snappedf(m.static_mb, 0.1), "profiler_nodes": m.nodes})
-
-
-func _peer() -> MultiplayerPeer:
-	var host: Node = _server as Node if _server is Node else self
-	if host == null or not host.is_inside_tree() or host.multiplayer == null:
-		return null
-	return host.multiplayer.multiplayer_peer
-
-
-func _bots() -> int:
-	if _server == null:
-		return 0
-	var src: Variant = _server.get(&"query_source")
-	if not (src is Object) or src == null or not (src as Object).has_method(&"snapshot"):
-		return 0
-	var snap: Variant = (src as Object).call(&"snapshot")
-	return int((snap as Object).call(&"bot_count")) if snap is Object and (snap as Object).has_method(&"bot_count") else 0
 
 
 static func _service(key: StringName) -> Object:

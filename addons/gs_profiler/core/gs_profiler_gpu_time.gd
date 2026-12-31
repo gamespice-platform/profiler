@@ -65,14 +65,6 @@ func sample() -> void:
 		_watch.sample_gpu(self)
 
 
-## Drops the viewports whose SubViewport was freed since [method begin] (their totals stay in the report).
-func forget_freed() -> void:
-	for i in range(viewports.size() - 1, -1, -1):
-		var node: int = viewports[i].node
-		if node != 0 and not is_instance_id_valid(node):
-			viewports.remove_at(i)
-
-
 ## Adds one pass of [param ms] to the tallies (public so a suite can feed it known numbers).
 func add_pass(pass_name: String, ms: float) -> void:
 	_pass_sum[pass_name] = float(_pass_sum.get(pass_name, 0.0)) + ms

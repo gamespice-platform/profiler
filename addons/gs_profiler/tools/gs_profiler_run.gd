@@ -23,8 +23,8 @@ var _role := ""
 ## --profile-script-top N: the N costliest GDScript functions in the perf report (script.top_functions); needs godot -d.
 var _script_top := 0
 var _hotpath := false
-var _phys_ms := 0.0
-var _phys_samples := 0
+## gs-sim's GSSimPhysicsTime, sampled every frame of a hot-path capture.
+var _physics: RefCounted = null
 
 
 func _ready() -> void:
@@ -95,7 +95,9 @@ func _run() -> void:
 	var usec0 := Time.get_ticks_usec()
 	var counting := false
 	if _hotpath:
-		get_tree().process_frame.connect(_sample_physics)
+		_physics = GSNativeHooks.make(&"GSSimPhysicsTime", "physics_ms reads 0")
+		if _physics != null:
+			get_tree().process_frame.connect(Callable(_physics, &"sample"))
 		if not GSProfilerNativeCalls.running():
 			counting = GSProfilerNativeCalls.begin()
 	var res: GSResult = await _prof.recording_finished
@@ -124,11 +126,6 @@ func _run() -> void:
 		get_tree().quit(0)
 
 
-func _sample_physics() -> void:
-	_phys_ms += Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0
-	_phys_samples += 1
-
-
 ## The window's raw hot-path numbers: per-frame rows of [param r] plus the physics ticks they cover.
 func hotpath_line(r: Dictionary, ticks: int, wall_s: float, native: Array[Dictionary], counted: bool) -> Dictionary:
 	var sf: Dictionary = r.get("script_functions", {})
@@ -145,7 +142,7 @@ func hotpath_line(r: Dictionary, ticks: int, wall_s: float, native: Array[Dictio
 			paths.append(f.script)
 		rows.append([f.function, at, f.line, roundi(f.calls_per_frame * frames), snappedf(f.self_ms * frames, 0.001)])
 	return {"frames": frames, "physics_ticks": ticks, "tick_rate": Engine.physics_ticks_per_second, "wall_s": wall_s,
-		"physics_ms": _phys_ms / maxi(_phys_samples, 1), "script_ok": sf.get("ok", false), "script_note": sf.get("note", sf.get("error", "")),
+		"physics_ms": _physics.average_ms() if _physics != null else 0.0, "script_ok": sf.get("ok", false), "script_note": sf.get("note", sf.get("error", "")),
 		"scripts": paths, "rows": rows, "native_counted": counted, "native": native,
 		# 0 means the box ran every script twin: the capture says nothing about the Rust paths.
 		"sim_classes": Array(ClassDB.get_class_list()).filter(func(c: String) -> bool: return c.begins_with("GSSim")).size()}

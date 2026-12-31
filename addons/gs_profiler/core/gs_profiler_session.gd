@@ -35,8 +35,6 @@ const GROWTH: Array[String] = ["nodes", "objects", "orphan_nodes", "resources", 
 ## A timeline frame is flagged when it is this many times the running average and at least FLAG_MIN_MS above it.
 const FLAG_X := GSProfilerReportText.FLAG_X
 const FLAG_MIN_MS := 2.0
-## Flagged frames kept, the slowest when there are more.
-const FLAG_KEEP := 200
 
 var tree := GSProfilerTree.new()
 ## Read [constant MONITORS] each frame.
@@ -56,7 +54,9 @@ var counters: Array[Dictionary] = []
 var render_time := false
 ## What costs are divided by (players): {name, count: Callable}, read each frame; empty is none.
 var unit: Dictionary = {}
-## Nodes that entered and left the tree while recording ([GSProfiler] counts them).
+## gs-sim's GSSimNodeTraffic, counting the nodes that enter and leave the tree while recording; null counts none.
+var node_traffic: RefCounted = null
+## What [member node_traffic] had counted when the report was read.
 var nodes_added := 0
 var nodes_removed := 0
 ## Totals a game counted through [GSProfilerCounts]: {name: total}.
@@ -131,6 +131,9 @@ static func render_detail_keys() -> PackedStringArray:
 
 ## Copies what the log holds into the variables the report is built from.
 func _read_log() -> void:
+	if node_traffic != null:
+		nodes_added = node_traffic.added
+		nodes_removed = node_traffic.removed
 	if _log == null:
 		return
 	_frame_ms = _log.call(&"frames", 0)
@@ -272,34 +275,6 @@ static func stats_of(values: PackedFloat32Array) -> Dictionary:
 		"p95": GSProfilerReport.percentile(s, 0.95), "p99": GSProfilerReport.percentile(s, 0.99), "max": s[-1]}
 
 
-## Keeps a frame the log flagged, with its costliest tree nodes and systems.
-func _add_timeline(rec: Dictionary, flat: PackedInt64Array) -> void:
-	var ms: float = rec.get("ms", 0.0)
-	if _flagged.size() >= FLAG_KEEP:
-		var low := 0
-		for i in _flagged.size():
-			if float(_flagged[i].ms) < float(_flagged[low].ms):
-				low = i
-		if float(_flagged[low].ms) >= ms:
-			return
-		_flagged.remove_at(low)
-	var rows := tree.frame_rows(flat)
-	rows.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.self_ms > b.self_ms)
-	var top: Array = []
-	for r: Dictionary in rows.slice(0, 5):
-		top.append({"path": r.path, "self_ms": snappedf(r.self_ms, 0.001), "ms": snappedf(r.ms, 0.001)})
-	var systems: Array = []
-	var sys: Dictionary = rec.get("systems", {})
-	for k: Variant in sys:
-		systems.append({"system": String(k), "ms": snappedf(float(sys[k].get("ms", 0.0)), 0.001)})
-	systems.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.ms > b.ms)
-	var avg: float = _log.call(&"average_before")  # perf-lint: allow dynamic_call gs-sim by name, once a flagged frame
-	var e := {"t": rec.get("t", 0.0), "ms": ms, "avg_ms": snappedf(avg, 0.01), "top": top, "systems": systems.slice(0, 5)}
-	for p in PHASES:
-		e[p] = rec.get(p, 0.0)
-	_flagged.append(e)
-
-
 func _timeline_report() -> Dictionary:
 	var secs: Array = []
 	var flagged := _flagged.duplicate()
@@ -358,20 +333,3 @@ func _growth() -> Dictionary:
 		out[k] = {"first": first, "last": last, "delta": last - first, "per_min": (last - first) * 60.0 / maxf(secs, 0.001),
 			"max": stats_of(arr)["max"]}
 	return out
-
-
-## Keeps a frame longer than the shortest one kept, whole.
-func _keep_worst(rec: Dictionary, ticks: int, flat: PackedInt64Array) -> void:
-	var mon := {}
-	if monitors:
-		var now: PackedFloat32Array = _log.call(&"last_columns")  # perf-lint: allow dynamic_call gs-sim by name, once a kept frame
-		for i in now.size():
-			mon[_names[i]] = now[i]
-	var entry := {"t": rec.get("t", 0.0), "ms": rec.get("ms", 0.0), "ticks": ticks, "tree": tree.frame_rows(flat),
-		"queries": (rec.get("queries", {}) as Dictionary).duplicate(true), "monitors": mon}
-	for p in PHASES:
-		entry[p] = rec.get(p, 0.0)
-	_worst.append(entry)
-	_worst.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.ms > b.ms)
-	_worst.resize(mini(_worst.size(), worst_keep))
-	_log.call(&"keep_above", _worst[-1].ms if _worst.size() == worst_keep else -INF)  # perf-lint: allow dynamic_call gs-sim by name, once a kept frame

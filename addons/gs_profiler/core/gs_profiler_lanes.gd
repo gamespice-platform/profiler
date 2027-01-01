@@ -61,6 +61,7 @@ static func end() -> Dictionary:
 
 
 ## The last split [method peek] or [method end] made; empty before one.
+# hot-script: rules runs at load, on an event or for tools. Per-tick work here: WRITE IT IN RUST.
 static func last() -> Dictionary:
 	return _last
 

@@ -28,6 +28,7 @@ static func begin() -> void:
 
 
 ## Stops counting and returns [method rows] over [param seconds].
+# hot-script: rules for the profiler, off in a normal match. Per-tick work here: WRITE IT IN RUST.
 static func end(seconds: float, top: int = 0) -> Array:
 	if enabled:
 		ClassDB.class_call_static(_NATIVE, &"end")

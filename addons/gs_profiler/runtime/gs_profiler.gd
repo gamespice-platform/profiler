@@ -375,6 +375,7 @@ static func census_diff(a: Dictionary, b: Dictionary) -> Dictionary:
 	return GSProfilerCensus.diff(a, b)
 
 
+# hot-script: rules for the profiler, off in a normal match. Per-tick work here: WRITE IT IN RUST.
 func _hook_nodes() -> void:
 	_unhook_nodes()
 	_nodes = GSNativeHooks.make(&"GSSimNodeTraffic", "nodes added and removed are not counted")
@@ -384,6 +385,7 @@ func _hook_nodes() -> void:
 		get_tree().node_removed.connect(Callable(_nodes, &"leave"))
 
 
+# hot-script: rules for the profiler, off in a normal match. Per-tick work here: WRITE IT IN RUST.
 func _unhook_nodes() -> void:
 	if _nodes != null and is_inside_tree() and get_tree().node_added.is_connected(Callable(_nodes, &"enter")):
 		get_tree().node_added.disconnect(Callable(_nodes, &"enter"))
@@ -535,11 +537,13 @@ func period_of(cause: String = "") -> Dictionary:
 
 
 ## The last spike as [signal spike] gave it, or {}.
+# hot-script: rules for the profiler, off in a normal match. Per-tick work here: WRITE IT IN RUST.
 func last_spike() -> Dictionary:
 	return _spikes.last() if _spikes != null else {}
 
 
 ## The [member sampler] a new profiler has: memory and object counts.
+# hot-script: rules for the profiler, off in a normal match. Per-tick work here: WRITE IT IN RUST.
 func default_sampler() -> Callable:
 	return Callable(_metrics, &"sample") if _metrics != null else Callable()
 
@@ -692,6 +696,7 @@ func _finish_recording() -> void:
 
 
 ## Logs a spike; GSSimSpikeTally calls it at most once per cause every profiler_warn_every_s, with the [param skipped] since.
+# hot-script: rules for the profiler, off in a normal match. Per-tick work here: WRITE IT IN RUST.
 func _warn_spike(info: Dictionary, skipped: int) -> void:
 	GSLog.warn(CHANNEL, "frame %.1f ms over %.1f ms budget: %s%s" % [info.ms, config.budget_ms,
 		GSProfilerReport.spike_line(info), (" (+%d more since last)" % skipped) if skipped > 0 else ""],

@@ -19,7 +19,7 @@ static func frame() -> Dictionary:
 
 
 ## Static memory in MB and the object, node, orphan and resource counts.
-static func memory() -> Dictionary:
+static func memory() -> Dictionary:  # hot-script: rules not on a traced tick path (events, setup or a script override). Per-tick work here: WRITE IT IN RUST.
 	return ClassDB.class_call_static(&"GSSimProfilerMetrics", &"memory") if ClassDB.class_exists(&"GSSimProfilerMetrics") else {}
 
 

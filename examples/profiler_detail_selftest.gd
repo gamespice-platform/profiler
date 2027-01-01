@@ -59,6 +59,10 @@ func _config() -> void:
 	_sections += 1
 
 
+## gs-sim's GSSimFrameWatch: it adds a frame to a session.
+var _watch: RefCounted = ClassDB.instantiate(&"GSSimFrameWatch")
+
+
 func _rec(i: int, ms: float, systems: Dictionary = {}) -> Dictionary:
 	var start := 1000000 + i * 50000
 	return {"t": i * 0.05, "ms": ms, "physics": 0.0, "script": ms, "render": 0.0, "wait": 0.0, "systems": systems,
@@ -72,11 +76,11 @@ func _timeline() -> void:
 	s.budget_ms = 33.0
 	s.begin()
 	for i in 30:
-		s.add(_rec(i, 10.0), PackedInt64Array())
-	s.add(_rec(30, 25.0, {&"bots": {"ms": 14.0}}), PackedInt64Array())
-	s.add(_rec(31, 11.0), PackedInt64Array())
+		_watch.add_frame(s, _rec(i, 10.0), PackedInt64Array())
+	_watch.add_frame(s, _rec(30, 25.0, {&"bots": {"ms": 14.0}}), PackedInt64Array())
+	_watch.add_frame(s, _rec(31, 11.0), PackedInt64Array())
 	for i in range(32, 40):
-		s.add(_rec(i, 40.0 if i == 35 else 10.0), PackedInt64Array())
+		_watch.add_frame(s, _rec(i, 40.0 if i == 35 else 10.0), PackedInt64Array())
 	var tl: Dictionary = s.to_report().timeline
 	var flagged: Array = tl.flagged
 	_check(flagged.size() == 2 and is_equal_approx(flagged[0].ms, 25.0) and is_equal_approx(flagged[1].ms, 40.0),
@@ -87,7 +91,7 @@ func _timeline() -> void:
 	var plain := GSProfilerSession.new()
 	plain.monitors = false
 	plain.begin()
-	plain.add(_rec(0, 10.0), PackedInt64Array())
+	_watch.add_frame(plain, _rec(0, 10.0), PackedInt64Array())
 	var pr := plain.to_report()
 	_check(not pr.has("timeline") and not pr.has("groups"), "with the options off the session adds no timeline or groups")
 	_sections += 1
@@ -101,7 +105,7 @@ func _groups_and_growth() -> void:
 	s.begin()
 	for i in 10:
 		n[0] = 16 if i < 5 else 32
-		s.add(_rec(i, 10.0), PackedInt64Array())
+		_watch.add_frame(s, _rec(i, 10.0), PackedInt64Array())
 	var r := s.to_report()
 	r["frames"] = 10
 	r["systems"] = [{"system": "fc.bot_brain", "ms": 24.0, "calls": 240, "ms_per_frame": 2.4},

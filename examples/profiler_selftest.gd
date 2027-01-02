@@ -4,7 +4,7 @@ extends Node
 ## the console commands, the menu panel's Record then Stop writing a file, and sv_profiler_* on a real GameSpice Server console. Exits non-zero on any failure.
 
 const SECTIONS := 7
-const CHECKS := 71
+const CHECKS := 72
 const DIR := "user://profiler_selftest"
 
 var _checks := 0
@@ -148,8 +148,9 @@ func _config() -> void:
 		made.append([n, v])
 		return null
 	var _b := c.bind_cvars(add)
-	_check(made.size() == c.config_keys().size() and made.any(func(m: Array) -> bool: return m[0] == "profiler_budget_ms" and m[1] == "16.6"),
+	_check(made.size() == c.config_keys().size() - 2 and made.any(func(m: Array) -> bool: return m[0] == "profiler_budget_ms" and m[1] == "16.6"),
 		"a profiler_* cvar per setting with its current text")
+	_check(not made.any(func(m: Array) -> bool: return String(m[0]).begins_with("profiler_perf_upload")), "the upload address and token file are not cvars")
 	_sections += 1
 
 

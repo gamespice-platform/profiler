@@ -282,9 +282,12 @@ static func cvar_name(key: String) -> String:
 
 
 ## Registers a profiler_* cvar per setting through GameSpice Server's `add_cvar`, by duck typing; returns them.
+## The upload address and token file are not cvars: they come from the launch config only.
 func bind_cvars(add: Callable, flags: int = 0) -> Array:
 	var made: Array = []
 	for key in config_keys():
+		if key == "perf_upload_url" or key == "perf_upload_token_file":
+			continue
 		var c: Variant = add.call(cvar_name(key), text_of(key), "Profiler: %s." % key, flags)
 		if not (c is Object) or c == null:
 			continue

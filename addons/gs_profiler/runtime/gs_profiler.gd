@@ -381,15 +381,15 @@ func _hook_nodes() -> void:
 	_nodes = GSNativeHooks.make(&"GSSimNodeTraffic", "nodes added and removed are not counted")
 	_session.node_traffic = _nodes
 	if _nodes != null:
-		get_tree().node_added.connect(Callable(_nodes, &"enter"))
-		get_tree().node_removed.connect(Callable(_nodes, &"leave"))
+		get_tree().node_added.connect(Callable(_nodes, &"enter"))  # perf-lint: allow all once when a recording starts or stops
+		get_tree().node_removed.connect(Callable(_nodes, &"leave"))  # perf-lint: allow all once when a recording starts or stops
 
 
 # hot-script: rules for the profiler, off in a normal match. Per-tick work here: WRITE IT IN RUST.
 func _unhook_nodes() -> void:
-	if _nodes != null and is_inside_tree() and get_tree().node_added.is_connected(Callable(_nodes, &"enter")):
-		get_tree().node_added.disconnect(Callable(_nodes, &"enter"))
-		get_tree().node_removed.disconnect(Callable(_nodes, &"leave"))
+	if _nodes != null and is_inside_tree() and get_tree().node_added.is_connected(Callable(_nodes, &"enter")):  # perf-lint: allow all once when a recording starts or stops
+		get_tree().node_added.disconnect(Callable(_nodes, &"enter"))  # perf-lint: allow all once when a recording starts or stops
+		get_tree().node_removed.disconnect(Callable(_nodes, &"leave"))  # perf-lint: allow all once when a recording starts or stops
 	_nodes = null
 
 
@@ -401,7 +401,7 @@ func _unit_counter() -> Dictionary:
 	for c: Dictionary in _counters:
 		if String(c.group) == unit_name:
 			return {"name": unit_name, "count": c.count}
-	return {"name": unit_name, "count": get_tree().get_node_count_in_group.bind(StringName(unit_name))}
+	return {"name": unit_name, "count": get_tree().get_node_count_in_group.bind(StringName(unit_name))}  # perf-lint: allow dynamic_call once per recording
 
 
 func _recording_counters() -> Array[Dictionary]:
@@ -538,14 +538,14 @@ func period_of(cause: String = "") -> Dictionary:
 
 ## The last spike as [signal spike] gave it, or {}.
 # hot-script: rules for the profiler, off in a normal match. Per-tick work here: WRITE IT IN RUST.
-func last_spike() -> Dictionary:
+func last_spike() -> Dictionary:  # perf-lint: allow untyped_array the spike signal shape, read on request
 	return _spikes.last() if _spikes != null else {}
 
 
 ## The [member sampler] a new profiler has: memory and object counts.
 # hot-script: rules for the profiler, off in a normal match. Per-tick work here: WRITE IT IN RUST.
 func default_sampler() -> Callable:
-	return Callable(_metrics, &"sample") if _metrics != null else Callable()
+	return Callable(_metrics, &"sample") if _metrics != null else Callable()  # perf-lint: allow dynamic_call once per profiler, when it is made
 
 
 ## Shows or hides the overlay; the same as setting profiler_overlay.
@@ -697,7 +697,7 @@ func _finish_recording() -> void:
 
 ## Logs a spike; GSSimSpikeTally calls it at most once per cause every profiler_warn_every_s, with the [param skipped] since.
 # hot-script: rules for the profiler, off in a normal match. Per-tick work here: WRITE IT IN RUST.
-func _warn_spike(info: Dictionary, skipped: int) -> void:
-	GSLog.warn(CHANNEL, "frame %.1f ms over %.1f ms budget: %s%s" % [info.ms, config.budget_ms,
-		GSProfilerReport.spike_line(info), (" (+%d more since last)" % skipped) if skipped > 0 else ""],
-		{"cause": info.cause, "ms": info.ms, "period": info.period})
+func _warn_spike(info: Dictionary, skipped: int) -> void:  # perf-lint: allow untyped_array the spike signal shape gs-sim hands over
+	GSLog.warn(CHANNEL, "frame %.1f ms over %.1f ms budget: %s%s" % [info.ms, config.budget_ms,  # perf-lint: allow all a warning, at most once per cause every profiler_warn_every_s
+		GSProfilerReport.spike_line(info), (" (+%d more since last)" % skipped) if skipped > 0 else ""],  # perf-lint: allow all a warning, at most once per cause every profiler_warn_every_s
+		{"cause": info.cause, "ms": info.ms, "period": info.period})  # perf-lint: allow all same rate-limited warning
